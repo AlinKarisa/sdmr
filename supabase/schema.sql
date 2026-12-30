@@ -391,7 +391,7 @@ drop policy if exists "targets_spk_delete" on public.targets_spk;
 create policy "targets_spk_delete" on public.targets_spk
   for delete using (public.is_admin());
 
--- LOGS (SELECT: Approved, INSERT: Input Role, UPDATE: HoR/Admin or User on unapproved, DELETE: Admin)
+-- LOGS (SELECT: Approved, INSERT/UPDATE: Input Role — auto-publish tanpa approval HoR, DELETE: Admin/PMNP)
 drop policy if exists "logs_select" on public.logs;
 create policy "logs_select" on public.logs
   for select using (public.is_approved_user());
@@ -403,14 +403,8 @@ create policy "logs_insert" on public.logs
 drop policy if exists "logs_update" on public.logs;
 create policy "logs_update" on public.logs
   for update
-  using (
-    public.is_hor_or_admin()
-    or (public.is_input_role() and coalesce(approved_by_uid, '') = '')
-  )
-  with check (
-    public.is_hor_or_admin()
-    or (public.is_input_role() and coalesce(approved_by_uid, '') = '')
-  );
+  using (public.is_input_role())
+  with check (public.is_input_role());
 
 drop policy if exists "logs_delete" on public.logs;
 create policy "logs_delete" on public.logs
