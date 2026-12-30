@@ -255,6 +255,23 @@
       box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.35), 0 4px 12px rgba(79, 70, 229, 0.45);
     }
 
+    .pill-pag-select {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #334155;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 9999px;
+      padding: 0.22rem 0.55rem;
+      outline: none;
+      cursor: pointer;
+    }
+    html.dark .pill-pag-select {
+      background: #1f2937 !important;
+      color: #f1f5f9 !important;
+      border-color: #374151 !important;
+    }
+
     /* Loading Overlay Dark Mode */
     .loading-overlay {
       position: fixed;
@@ -1814,14 +1831,61 @@
       { icon: 'fa-solid fa-helmet-safety', label: 'Umum', boxClass: 'bg-blue-50 text-royal-blue border-blue-200' }
     ];
 
-    function renderPillPagination(containerId, { page, pageSize, total, onPageClick }) {
+    function changeTablePageSize(key, val) {
+      const parsed = parseInt(val, 10);
+      if (!parsed || parsed <= 0) return;
+      try {
+        const saved = JSON.parse(localStorage.getItem('sdmr_page_sizes_v1') || '{}');
+        saved[key] = parsed;
+        localStorage.setItem('sdmr_page_sizes_v1', JSON.stringify(saved));
+      } catch (e) {}
+
+      if (key === 'modal') {
+        AppState.modalTablePageSize = parsed;
+        AppState.modalTablePage = 1;
+        renderModalJobTable();
+      } else if (key === 'master') {
+        AppState.masterPageSize = parsed;
+        AppState.masterPage = 1;
+        renderMasterData();
+      } else if (key === 'users') {
+        AppState.usersPageSize = parsed;
+        AppState.usersPage = 1;
+        renderUserManager();
+      } else if (key === 'spk') {
+        saveSpkDraftFromDom();
+        AppState.spkPageSize = parsed;
+        AppState.spkPage = 1;
+        renderSpkJobsTable(true);
+      } else if (key === 'hist') {
+        AppState.histPageSize = parsed;
+        AppState.histPage = 1;
+        if (AppState.histContext) {
+          openJobHistoryModal(AppState.histContext.divisiId, AppState.histContext.jobId, true);
+        }
+      }
+    }
+
+    (function restoreSavedPageSizes() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('sdmr_page_sizes_v1') || '{}');
+        if (saved.modal) AppState.modalTablePageSize = parseInt(saved.modal, 10) || 5;
+        if (saved.master) AppState.masterPageSize = parseInt(saved.master, 10) || 8;
+        if (saved.users) AppState.usersPageSize = parseInt(saved.users, 10) || 8;
+        if (saved.spk) AppState.spkPageSize = parseInt(saved.spk, 10) || 8;
+        if (saved.hist) AppState.histPageSize = parseInt(saved.hist, 10) || 8;
+      } catch (e) {}
+    })();
+
+    function renderPillPagination(containerId, { page, pageSize, total, onPageClick, sizeKey }) {
       const el = document.getElementById(containerId);
       if (!el) return;
       if (total <= 0) { el.innerHTML = ''; return; }
-      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      const effectiveSize = pageSize >= 9999 ? Math.max(total, 1) : pageSize;
+      const totalPages = Math.max(1, Math.ceil(total / effectiveSize));
       const cur = Math.min(Math.max(1, page), totalPages);
-      const start = (cur - 1) * pageSize + 1;
-      const end = Math.min(cur * pageSize, total);
+      const start = (cur - 1) * effectiveSize + 1;
+      const end = Math.min(cur * effectiveSize, total);
 
       const nums = [];
       if (totalPages <= 7) {
@@ -1855,8 +1919,20 @@
               '<i class="fa-solid fa-chevron-right text-[10px]"></i>' +
             '</button>' +
           '</div>' +
-          '<div class="text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums pl-2">' +
-            'Showing <strong class="text-slate-800">' + start + '-' + end + '</strong> of <strong class="text-slate-800">' + total + '</strong> results' +
+          '<div class="flex items-center gap-2.5 flex-shrink-0 pl-2">' +
+            (sizeKey
+              ? '<label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 whitespace-nowrap">' +
+                  '<span class="hidden md:inline">Baris:</span>' +
+                  '<select class="pill-pag-select" onchange="changeTablePageSize(\'' + sizeKey + '\', this.value)">' +
+                    [5, 8, 10, 25, 50, 9999].map(opt =>
+                      '<option value="' + opt + '"' + (pageSize === opt ? ' selected' : '') + '>' + (opt === 9999 ? 'Semua' : opt) + '</option>'
+                    ).join('') +
+                  '</select>' +
+                '</label>'
+              : '') +
+            '<div class="text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">' +
+              'Showing <strong class="text-slate-800">' + start + '-' + end + '</strong> of <strong class="text-slate-800">' + total + '</strong> results' +
+            '</div>' +
           '</div>' +
         '</div>';
     }
@@ -3542,7 +3618,8 @@
         page: AppState.modalTablePage,
         pageSize: AppState.modalTablePageSize,
         total: total,
-        onPageClick: 'goToModalPage'
+        onPageClick: 'goToModalPage',
+        sizeKey: 'modal'
       });
 
       const adminUser = isAdmin(AppState.currentUser);
@@ -3682,7 +3759,8 @@
         page: AppState.histPage,
         pageSize: AppState.histPageSize,
         total: historyLogs.length,
-        onPageClick: 'goToHistPage'
+        onPageClick: 'goToHistPage',
+        sizeKey: 'hist'
       });
 
       if (historyLogs.length === 0) {
@@ -4922,7 +5000,8 @@
         page: AppState.spkPage,
         pageSize: AppState.spkPageSize,
         total: jobs.length,
-        onPageClick: 'goToSpkPage'
+        onPageClick: 'goToSpkPage',
+        sizeKey: 'spk'
       });
 
       sSlice.forEach((j, localIdx) => {
@@ -5328,7 +5407,8 @@
         page: AppState.masterPage,
         pageSize: AppState.masterPageSize,
         total: list.length,
-        onPageClick: 'goToMasterPage'
+        onPageClick: 'goToMasterPage',
+        sizeKey: 'master'
       });
 
       tbody.innerHTML = '';
@@ -5552,7 +5632,8 @@
           page: AppState.usersPage,
           pageSize: AppState.usersPageSize,
           total: list.length,
-          onPageClick: 'goToUsersPage'
+          onPageClick: 'goToUsersPage',
+          sizeKey: 'users'
         });
 
         if (list.length === 0) {
