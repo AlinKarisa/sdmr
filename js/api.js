@@ -297,8 +297,8 @@
       const sb = getClient();
       const rawInput = String(usernameOrEmail || '').trim();
       const cleanPass = String(password || '');
-      if (rawInput.length < 3) {
-        return { success: false, message: 'Username minimal 3 karakter.' };
+      if (rawInput.length < 2) {
+        return { success: false, message: 'Username minimal 2 karakter.' };
       }
       if (cleanPass.length < 6) {
         return { success: false, message: 'Password minimal 6 karakter.' };
