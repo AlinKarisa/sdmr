@@ -23,8 +23,16 @@
           colors: {
             navy: '#1E3A5F',
             'royal-blue': '#2563EB',
-            teal: '#14B8A6',
-            amber: '#F59E0B',
+            teal: {
+              DEFAULT: '#14B8A6',
+              50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4', 400: '#2dd4bf',
+              500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 800: '#115e59', 900: '#134e4a', 950: '#042f2e'
+            },
+            amber: {
+              DEFAULT: '#F59E0B',
+              50: '#fffbeb', 100: '#fef3c7', 200: '#fde68a', 300: '#fcd34d', 400: '#fbbf24',
+              500: '#f59e0b', 600: '#d97706', 700: '#b45309', 800: '#92400e', 900: '#78350f', 950: '#451a03'
+            },
           }
         }
       }
@@ -271,6 +279,68 @@
       color: #f1f5f9 !important;
       border-color: #374151 !important;
     }
+
+    /* Solid Enterprise Table Grid (berlaku seragam di SEMUA tabel) */
+    .sdmr-table-wrap {
+      border: 1px solid #cbd5e1;
+      border-radius: 0.75rem;
+      overflow-x: auto;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      -webkit-overflow-scrolling: touch;
+    }
+    html.dark .sdmr-table-wrap {
+      border-color: #334155 !important;
+      background: #111827 !important;
+    }
+    .sdmr-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .sdmr-table thead tr {
+      background: #f1f5f9;
+    }
+    html.dark .sdmr-table thead tr {
+      background: #1e293b !important;
+    }
+    .sdmr-table thead th {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.035em;
+      color: #1e293b;
+      padding: 10px 12px;
+      border-right: 1px solid #cbd5e1;
+      border-bottom: 2px solid #94a3b8;
+      white-space: nowrap;
+    }
+    .sdmr-table thead th:last-child { border-right: none; }
+    html.dark .sdmr-table thead th {
+      color: #e2e8f0 !important;
+      border-right-color: #334155 !important;
+      border-bottom-color: #475569 !important;
+    }
+    .sdmr-table tbody td {
+      padding: 9px 12px;
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 1px solid #cbd5e1;
+      vertical-align: middle;
+      color: #1e293b;
+      font-size: 12px;
+    }
+    .sdmr-table tbody td:last-child { border-right: none; }
+    .sdmr-table tbody tr:last-child td { border-bottom: none; }
+    .sdmr-table tbody tr:nth-child(even) td { background-color: #f8fafc; }
+    .sdmr-table tbody tr:hover td { background-color: #eff6ff !important; }
+    html.dark .sdmr-table tbody td {
+      color: #e2e8f0 !important;
+      border-right-color: #273449 !important;
+      border-bottom-color: #334155 !important;
+    }
+    html.dark .sdmr-table tbody tr:nth-child(even) td { background-color: #161f30 !important; }
+    html.dark .sdmr-table tbody tr:hover td { background-color: #1e293b !important; }
 
     /* Loading Overlay Dark Mode */
     .loading-overlay {
@@ -756,8 +826,8 @@
                   <span class="text-[11px] text-slate-500">Nilai target ini akan <b>dikunci otomatis</b> bagi Asisten Replanting</span>
                 </div>
 
-                <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-xs">
-                  <table class="w-full text-left border-collapse text-xs">
+                <div class="sdmr-table-wrap">
+                  <table class="sdmr-table text-left">
                     <thead>
                       <tr class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
                         <th class="p-3 w-12 text-center">No</th>
@@ -976,10 +1046,10 @@
                 <h2 class="text-base font-bold text-navy" id="master-title">Kelola Entitas</h2>
                 <button onclick="openMasterModal()" class="px-3.5 py-1.5 bg-teal text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs"><i class="fa-solid fa-plus"></i> Tambah Data</button>
               </div>
-              <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-sm">
+              <div class="sdmr-table-wrap">
+                <table class="sdmr-table text-left">
                   <thead>
-                    <tr class="bg-slate-100 border-b border-slate-200" id="master-thead"></tr>
+                    <tr id="master-thead"></tr>
                   </thead>
                   <tbody id="master-tbody" class="divide-y divide-slate-100"></tbody>
                 </table>
@@ -995,14 +1065,14 @@
             <h2 class="text-base font-bold text-navy mb-4 flex items-center gap-2">
               <i class="fa-solid fa-users-gear text-royal-blue"></i> Persetujuan Pindah Role Pengguna (Administrator)
             </h2>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-sm">
+            <div class="sdmr-table-wrap">
+              <table class="sdmr-table text-left">
                 <thead>
-                  <tr class="bg-slate-100 border-b border-slate-200">
-                    <th class="p-3 font-semibold">Username</th>
-                    <th class="p-3 font-semibold">Role Saat Ini</th>
-                    <th class="p-3 font-semibold">Pengajuan Role Baru</th>
-                    <th class="p-3 font-semibold text-center w-36">Aksi</th>
+                  <tr>
+                    <th class="w-48">Username</th>
+                    <th class="w-60">Role Saat Ini</th>
+                    <th class="w-60">Pengajuan Role Baru</th>
+                    <th class="text-center w-44">Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="users-tbody" class="divide-y divide-slate-100"></tbody>
@@ -1117,8 +1187,8 @@
           </button>
         </div>
 
-        <div id="modal-table-scroll-wrapper" class="table-scroll-container border border-slate-200 rounded-xl overflow-x-auto mb-4 bg-white">
-          <table class="w-full text-left border-collapse min-w-[1100px] text-xs">
+        <div id="modal-table-scroll-wrapper" class="table-scroll-container sdmr-table-wrap mb-3">
+          <table class="sdmr-table text-left min-w-[1100px]">
             <thead>
               <tr class="bg-slate-100 text-[11px] text-slate-700 uppercase tracking-wider border-b border-slate-200">
                 <th class="px-3 py-3 font-bold w-10 text-center">No</th>
@@ -1235,8 +1305,8 @@
 
       <!-- Tabel Riwayat Kronologis -->
       <div class="p-6 overflow-y-auto flex-1">
-        <div class="border border-slate-200 rounded-xl overflow-x-auto bg-white shadow-xs">
-          <table class="w-full text-left border-collapse min-w-[760px] text-xs">
+        <div class="sdmr-table-wrap">
+          <table class="sdmr-table text-left min-w-[760px]">
             <thead>
               <tr class="bg-slate-100 text-[11px] text-slate-700 uppercase tracking-wider border-b border-slate-200">
                 <th class="px-3 py-3 font-bold w-10 text-center">No</th>
@@ -5730,7 +5800,7 @@
             if (u.requestRole && u.requestRole !== '') {
               actionButtons.push(`<button type="button" onclick="handleApproveUserRole('${u.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold shadow-xs">Setujui</button>`);
             }
-            actionButtons.push(`<button type="button" onclick="handleAdminResetPassword('${u.id}', '${String(u.username || '').replace(/'/g, "\\'")}')" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold shadow-xs">Reset PW</button>`);
+            actionButtons.push(`<button type="button" onclick="handleAdminResetPassword('${u.id}', '${String(u.username || '').replace(/'/g, "\\'")}')" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold shadow-xs inline-flex items-center gap-1 whitespace-nowrap"><i class="fa-solid fa-key text-[10px]"></i> Reset PW</button>`);
             const actionHtml = `<div class="flex items-center justify-center gap-1.5 flex-wrap">${actionButtons.join('')}</div>`;
             tbody.innerHTML += `
               <tr class="hover:bg-slate-50 border-b border-slate-100">
