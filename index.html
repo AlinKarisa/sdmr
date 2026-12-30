@@ -1229,20 +1229,50 @@
 
       <!-- TAB 1: TABEL PEKERJAAN -->
       <div id="modal-tab-table" class="p-6 overflow-y-auto flex-1">
-        <div class="flex items-center justify-between mb-3 text-xs flex-wrap gap-2">
-          <div class="flex items-center gap-3 flex-wrap">
+        <div class="flex flex-col gap-2.5 mb-3 text-xs">
+          <div class="flex items-center justify-between flex-wrap gap-2">
             <span class="text-slate-600 font-bold" id="info-location-summary">-</span>
-            <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
-              <span class="text-[11px] font-bold text-slate-500"><i class="fa-regular fa-calendar text-royal-blue"></i> Filter Tanggal:</span>
-              <select id="modal-table-date-filter" onchange="renderModalJobTable()" class="text-xs font-bold text-navy bg-transparent outline-none cursor-pointer">
+            <button type="button" id="btn-autoscroll" onclick="toggleAutoScrollModalTable()" class="px-3 py-1 bg-white border border-slate-300 text-slate-700 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs">
+              <i class="fa-solid fa-arrows-left-right text-royal-blue"></i>
+              <span id="autoscroll-label">Mulai Auto-Scroll</span>
+            </button>
+          </div>
+
+          <div class="flex items-center flex-wrap gap-2 bg-slate-50 border border-slate-200 p-2 rounded-xl">
+            <!-- Mode Periode: Harian / Weekly / Monthly -->
+            <div class="inline-flex bg-slate-200/80 p-0.5 rounded-lg text-[11px] font-bold" id="modal-period-mode-tabs">
+              <button type="button" data-mode="daily" onclick="setModalFilterMode('daily')" class="px-2.5 py-1 rounded-md bg-royal-blue text-white shadow-xs transition">Harian</button>
+              <button type="button" data-mode="weekly" onclick="setModalFilterMode('weekly')" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">Weekly</button>
+              <button type="button" data-mode="monthly" onclick="setModalFilterMode('monthly')" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">Monthly</button>
+            </div>
+
+            <!-- Kontrol Harian -->
+            <div id="modal-filter-daily-wrap" class="flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
+              <span class="text-[11px] font-bold text-slate-500"><i class="fa-regular fa-calendar text-royal-blue"></i> Tanggal:</span>
+              <select id="modal-table-date-filter" onchange="AppState.modalTablePage=1; renderModalJobTable()" class="text-xs font-bold text-navy bg-transparent outline-none cursor-pointer">
                 <option value="all">Semua Tanggal Kerja</option>
               </select>
             </div>
+
+            <!-- Kontrol Weekly (Rentang Tanggal) -->
+            <div id="modal-filter-weekly-wrap" class="d-none flex items-center flex-wrap gap-1.5 bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
+              <span class="text-[11px] font-bold text-slate-500">Dari:</span>
+              <input type="date" id="modal-week-start" onchange="AppState.modalTablePage=1; renderModalJobTable()" class="text-xs font-bold text-navy bg-transparent outline-none cursor-pointer">
+              <span class="text-[11px] font-bold text-slate-400">s/d</span>
+              <input type="date" id="modal-week-end" onchange="AppState.modalTablePage=1; renderModalJobTable()" class="text-xs font-bold text-navy bg-transparent outline-none cursor-pointer">
+              <button type="button" onclick="applyModalWeekPreset(7)" class="ml-1 px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-royal-blue border border-blue-200 text-[10px] font-bold">7 Hari</button>
+              <button type="button" onclick="applyModalWeekPreset(30)" class="px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-royal-blue border border-blue-200 text-[10px] font-bold">30 Hari</button>
+            </div>
+
+            <!-- Kontrol Monthly -->
+            <div id="modal-filter-monthly-wrap" class="d-none flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
+              <span class="text-[11px] font-bold text-slate-500"><i class="fa-regular fa-calendar-days text-cyan-600"></i> Bulan:</span>
+              <input type="month" id="modal-month-filter" onchange="AppState.modalTablePage=1; renderModalJobTable()" class="text-xs font-bold text-navy bg-transparent outline-none cursor-pointer">
+            </div>
           </div>
-          <button type="button" id="btn-autoscroll" onclick="toggleAutoScrollModalTable()" class="px-3 py-1 bg-white border border-slate-300 text-slate-700 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs">
-            <i class="fa-solid fa-arrows-left-right text-royal-blue"></i>
-            <span id="autoscroll-label">Mulai Auto-Scroll</span>
-          </button>
+
+          <!-- Ringkasan Analisis Periode (tampil otomatis pada mode Weekly & Monthly) -->
+          <div id="modal-period-analysis" class="d-none grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
         </div>
 
         <div id="modal-table-scroll-wrapper" class="table-scroll-container sdmr-table-wrap mb-3">
@@ -1701,6 +1731,7 @@
       activeModalDivId: null,
       modalTablePage: 1,
       modalTablePageSize: 5,
+      modalFilterMode: 'daily',
       masterPage: 1,
       masterPageSize: 8,
       usersPage: 1,
@@ -3677,10 +3708,12 @@
 
       const divJobs = (AppState.logs || []).filter(l => String(l.divisi_id) === String(divId));
 
-      // Isi filter tanggal di modal
+      // Isi filter tanggal Harian, serta default rentang Weekly & Monthly
+      const uniqueDates = [...new Set(divJobs.map(l => cleanDateStr(l.date)).filter(Boolean))].sort().reverse();
+      const latestDateStr = uniqueDates[0] || new Date().toISOString().split('T')[0];
+
       const dateFilterSelect = document.getElementById('modal-table-date-filter');
       if (dateFilterSelect) {
-        const uniqueDates = [...new Set(divJobs.map(l => cleanDateStr(l.date)).filter(Boolean))].sort().reverse();
         const curChartFilter = document.getElementById('chart-date-filter')?.value || '';
         dateFilterSelect.innerHTML = `<option value="all">Semua Tanggal Kerja (${uniqueDates.length} Hari)</option>`;
         uniqueDates.forEach(d => {
@@ -3694,6 +3727,18 @@
           dateFilterSelect.innerHTML += `<option value="${d}" ${isSelected}>${labelDate}</option>`;
         });
       }
+
+      const wEndEl = document.getElementById('modal-week-end');
+      const wStartEl = document.getElementById('modal-week-start');
+      const mEl = document.getElementById('modal-month-filter');
+      if (wEndEl && !wEndEl.value) wEndEl.value = latestDateStr;
+      if (wStartEl && !wStartEl.value) {
+        const endObj = new Date(latestDateStr + 'T00:00:00');
+        endObj.setDate(endObj.getDate() - 6);
+        wStartEl.value = endObj.toISOString().split('T')[0];
+      }
+      if (mEl && !mEl.value) mEl.value = latestDateStr.substring(0, 7);
+      setModalFilterMode(AppState.modalFilterMode || 'daily', true);
 
       updateModalApprovalStatus(divId);
 
@@ -3779,21 +3824,149 @@
       document.getElementById('job-table-modal').classList.add('hidden');
     }
 
-    // Render tabel di dalam modal (DENGAN TANGGAL KERJA, STATUS APPROVAL, AKSI DETAIL RIWAYAT, & FITUR EDIT SETELAH APPROVE UNTUK ADMIN/HoR)
+    function setModalFilterMode(mode, skipRender = false) {
+      AppState.modalFilterMode = ['daily', 'weekly', 'monthly'].includes(mode) ? mode : 'daily';
+      AppState.modalTablePage = 1;
+
+      document.querySelectorAll('#modal-period-mode-tabs button').forEach(btn => {
+        const active = btn.dataset.mode === AppState.modalFilterMode;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-md bg-royal-blue text-white shadow-xs transition'
+          : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      });
+
+      document.getElementById('modal-filter-daily-wrap')?.classList.toggle('d-none', AppState.modalFilterMode !== 'daily');
+      document.getElementById('modal-filter-weekly-wrap')?.classList.toggle('d-none', AppState.modalFilterMode !== 'weekly');
+      document.getElementById('modal-filter-monthly-wrap')?.classList.toggle('d-none', AppState.modalFilterMode !== 'monthly');
+
+      if (!skipRender) renderModalJobTable();
+    }
+
+    function applyModalWeekPreset(days) {
+      const divId = AppState.activeModalDivId;
+      const divJobs = (AppState.logs || []).filter(l => String(l.divisi_id) === String(divId));
+      const uniqueDates = [...new Set(divJobs.map(l => cleanDateStr(l.date)).filter(Boolean))].sort().reverse();
+      const endStr = uniqueDates[0] || new Date().toISOString().split('T')[0];
+      const endObj = new Date(endStr + 'T00:00:00');
+      const startObj = new Date(endObj);
+      startObj.setDate(startObj.getDate() - Math.max(0, days - 1));
+      const sEl = document.getElementById('modal-week-start');
+      const eEl = document.getElementById('modal-week-end');
+      if (sEl) sEl.value = startObj.toISOString().split('T')[0];
+      if (eEl) eEl.value = endStr;
+      AppState.modalTablePage = 1;
+      renderModalJobTable();
+    }
+
+    function filterModalLogsByPeriod(allDivJobs) {
+      const mode = AppState.modalFilterMode || 'daily';
+      if (mode === 'weekly') {
+        const s = document.getElementById('modal-week-start')?.value || '';
+        const e = document.getElementById('modal-week-end')?.value || '';
+        const from = (s && e && s > e) ? e : s;
+        const to = (s && e && s > e) ? s : e;
+        const jobs = allDivJobs.filter(l => {
+          const d = cleanDateStr(l.date);
+          if (!d) return false;
+          if (from && d < from) return false;
+          if (to && d > to) return false;
+          return true;
+        });
+        const label = (from || to)
+          ? `Weekly: ${from ? formatDateDMY(from, { textOnly: true, short: true }) : '...'} s/d ${to ? formatDateDMY(to, { textOnly: true, short: true }) : '...'}`
+          : 'Weekly (Semua Tanggal)';
+        return { mode, jobs, label };
+      }
+
+      if (mode === 'monthly') {
+        const mVal = document.getElementById('modal-month-filter')?.value || '';
+        const jobs = mVal ? allDivJobs.filter(l => cleanDateStr(l.date).startsWith(mVal)) : allDivJobs.slice();
+        const label = mVal ? `Monthly: ${formatMonthYear(mVal + '-01')}` : 'Monthly (Semua Bulan)';
+        return { mode, jobs, label };
+      }
+
+      const selectedDate = document.getElementById('modal-table-date-filter')?.value || 'all';
+      if (selectedDate && selectedDate !== 'all') {
+        const parts = selectedDate.split('-');
+        let labelDate = selectedDate;
+        if (parts.length === 3) {
+          const dObj = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+          labelDate = dObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        }
+        return {
+          mode: 'daily',
+          jobs: allDivJobs.filter(l => cleanDateStr(l.date) === selectedDate),
+          label: labelDate
+        };
+      }
+      return { mode: 'daily', jobs: allDivJobs.slice(), label: 'Semua Tanggal (Histori Lengkap)' };
+    }
+
+    function renderModalPeriodAnalysis(period) {
+      const box = document.getElementById('modal-period-analysis');
+      if (!box) return;
+      if (period.mode === 'daily') {
+        box.classList.add('d-none');
+        box.innerHTML = '';
+        return;
+      }
+      const list = period.jobs || [];
+      const uniqueDays = new Set(list.map(j => cleanDateStr(j.date)).filter(Boolean)).size;
+      const latestByJob = {};
+      const hiByUnit = {};
+
+      list.forEach(j => {
+        const jobDef = (AppState.master.job || []).find(x => String(x.id) === String(j.job_id)) || { satuan: '' };
+        const unit = String(jobDef.satuan || 'UNIT').toUpperCase();
+        hiByUnit[unit] = (hiByUnit[unit] || 0) + (parseFloat(j.hi) || 0);
+
+        const prev = latestByJob[j.job_id];
+        if (!prev || cleanDateStr(j.date) >= cleanDateStr(prev.date)) {
+          latestByJob[j.job_id] = j;
+        }
+      });
+
+      const latestArr = Object.values(latestByJob);
+      const avgCapai = latestArr.length > 0
+        ? latestArr.reduce((acc, cur) => acc + (parseFloat(cur.capai) || 0), 0) / latestArr.length
+        : 0;
+      const hiSummary = Object.keys(hiByUnit).length > 0
+        ? Object.entries(hiByUnit).map(([u, v]) => `+${formatNumberId(v)} ${u}`).join(' • ')
+        : '-';
+
+      box.classList.remove('d-none');
+      box.innerHTML =
+        '<div class="bg-blue-50/80 border border-blue-200 rounded-xl px-3 py-2">' +
+          '<p class="text-[10px] font-bold uppercase text-blue-600">Periode Aktif</p>' +
+          '<p class="text-xs font-black text-navy truncate" title="' + period.label + '">' + period.label.replace(/^(Weekly|Monthly):\s*/, '') + '</p>' +
+        '</div>' +
+        '<div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">' +
+          '<p class="text-[10px] font-bold uppercase text-slate-500">Aktivitas</p>' +
+          '<p class="text-xs font-black text-slate-800">' + list.length + ' Input • ' + uniqueDays + ' Hari</p>' +
+        '</div>' +
+        '<div class="bg-emerald-50/80 border border-emerald-200 rounded-xl px-3 py-2">' +
+          '<p class="text-[10px] font-bold uppercase text-emerald-700">Total Tambahan (Σ Hi)</p>' +
+          '<p class="text-[11px] font-mono font-black text-emerald-800 truncate" title="' + hiSummary + '">' + hiSummary + '</p>' +
+        '</div>' +
+        '<div class="bg-indigo-50/80 border border-indigo-200 rounded-xl px-3 py-2">' +
+          '<p class="text-[10px] font-bold uppercase text-indigo-700">Rata-rata Capaian</p>' +
+          '<p class="text-xs font-mono font-black text-indigo-800">' + formatNumberId(avgCapai) + '% <span class="text-[10px] font-sans font-semibold text-indigo-600">(' + latestArr.length + ' Job)</span></p>' +
+        '</div>';
+    }
+
+    // Render tabel di dalam modal (DENGAN FILTER HARIAN / WEEKLY / MONTHLY & RINGKASAN ANALISIS)
     function renderModalJobTable() {
       const divId = AppState.activeModalDivId;
       const allDivJobs = (AppState.logs || []).filter(l => String(l.divisi_id) === String(divId));
 
-      const selectedDate = document.getElementById('modal-table-date-filter')?.value || 'all';
-      let jobs = allDivJobs;
-      if (selectedDate && selectedDate !== 'all') {
-        jobs = allDivJobs.filter(l => cleanDateStr(l.date) === selectedDate);
-      }
+      const period = filterModalLogsByPeriod(allDivJobs);
+      let jobs = period.jobs;
+      renderModalPeriodAnalysis(period);
 
       // Urutkan tanggal terbaru di paling atas
       jobs.sort((a, b) => cleanDateStr(b.date).localeCompare(cleanDateStr(a.date)));
 
-      updateModalApprovalStatus(divId, selectedDate);
+      updateModalApprovalStatus(divId);
 
       const tbody = document.getElementById('modal-job-tbody');
       tbody.innerHTML = '';
@@ -4389,21 +4562,9 @@
       const divId = AppState.activeModalDivId;
       const h = getHierarchy(divId);
       const allDivJobs = (AppState.logs || []).filter(l => String(l.divisi_id) === String(divId));
-      const selectedDate = document.getElementById('modal-table-date-filter')?.value || 'all';
-
-      let printJobs = allDivJobs;
-      let filterDateLabel = 'Semua Tanggal (Histori Lengkap)';
-
-      if (selectedDate && selectedDate !== 'all') {
-        printJobs = allDivJobs.filter(l => cleanDateStr(l.date) === selectedDate);
-        const parts = selectedDate.split('-');
-        if (parts.length === 3) {
-          const dObj = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-          filterDateLabel = dObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-        } else {
-          filterDateLabel = selectedDate;
-        }
-      }
+      const period = filterModalLogsByPeriod(allDivJobs);
+      let printJobs = period.jobs;
+      let filterDateLabel = period.label;
 
       // Urutkan tanggal terbaru di paling atas, lalu urutkan nama pekerjaan
       printJobs.sort((a, b) => {
