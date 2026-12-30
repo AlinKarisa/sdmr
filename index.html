@@ -2367,7 +2367,7 @@
         const el = document.getElementById(id);
         if (el) {
           el.classList.add('hidden');
-          el.classList.add('d-none');
+          el.classList.remove('d-none');
         }
       });
 
@@ -3653,7 +3653,7 @@
       renderModalPhotos();
       renderModalDocs();
       renderModalComments();
-      document.getElementById('job-table-modal').classList.remove('hidden');
+      document.getElementById('job-table-modal').classList.remove('hidden', 'd-none');
     }
 
     function updateModalApprovalStatus(divId, targetDate = '') {
@@ -3951,7 +3951,7 @@
         });
       }
 
-      document.getElementById('modal-job-history').classList.remove('hidden');
+      document.getElementById('modal-job-history').classList.remove('hidden', 'd-none');
     }
 
     function closeJobHistoryModal() {
@@ -4126,7 +4126,7 @@
       document.getElementById('delete-job-desc').innerHTML = `
         Anda yakin ingin menghapus data pekerjaan <strong>${jobName}</strong> dari divisi ini?
       `;
-      document.getElementById('modal-delete-job').classList.remove('hidden');
+      document.getElementById('modal-delete-job').classList.remove('hidden', 'd-none');
     }
 
     function closeDeleteJobModal() {
@@ -4175,7 +4175,7 @@
       document.getElementById('delete-job-log-id').value = docId;
       document.getElementById('delete-item-type').value = 'doc';
       document.getElementById('delete-job-desc').innerText = 'Anda yakin ingin menghapus dokumen SPK ini dari sistem?';
-      document.getElementById('modal-delete-job').classList.remove('hidden');
+      document.getElementById('modal-delete-job').classList.remove('hidden', 'd-none');
     }
 
     function handleDeleteFieldPhoto(photoId) {
@@ -4183,7 +4183,7 @@
       document.getElementById('delete-job-log-id').value = photoId;
       document.getElementById('delete-item-type').value = 'photo';
       document.getElementById('delete-job-desc').innerText = 'Anda yakin ingin menghapus foto dokumentasi lapangan ini?';
-      document.getElementById('modal-delete-job').classList.remove('hidden');
+      document.getElementById('modal-delete-job').classList.remove('hidden', 'd-none');
     }
 
     // --- FORM EDIT PEKERJAAN ---
@@ -4244,7 +4244,7 @@
       }
 
       calculateEditJobForm();
-      document.getElementById('modal-edit-job').classList.remove('hidden');
+      document.getElementById('modal-edit-job').classList.remove('hidden', 'd-none');
     }
 
     function closeEditJobModal() {
@@ -5463,7 +5463,7 @@
       document.getElementById('lightbox-title').innerText = title || 'Dokumentasi Lapangan';
       document.getElementById('lightbox-caption').innerText = caption || '-';
       document.getElementById('lightbox-uploader').innerText = 'Oleh: ' + (uploader || '-');
-      document.getElementById('modal-photo-lightbox').classList.remove('hidden');
+      document.getElementById('modal-photo-lightbox').classList.remove('hidden', 'd-none');
     }
 
     function closePhotoLightbox() {
@@ -5605,7 +5605,7 @@
         renderMasterIconPicker(initialIcon);
       }
       document.getElementById('modal-master-title').innerText = (existing ? 'Edit' : 'Tambah') + ' Data ' + type.toUpperCase();
-      document.getElementById('modal-master').classList.remove('hidden');
+      document.getElementById('modal-master').classList.remove('hidden', 'd-none');
     }
 
     function closeMasterModal() {
@@ -5672,7 +5672,7 @@
       if (!isAdmin(AppState.currentUser)) {
         return showToast('Akses Ditolak: Hanya Admin yang dapat meng-generate data dummy!', false);
       }
-      document.getElementById('modal-generate-dummy').classList.remove('hidden');
+      document.getElementById('modal-generate-dummy').classList.remove('hidden', 'd-none');
     }
 
     function closeGenerateDummyModal() {
@@ -5706,7 +5706,7 @@
       if (!isAdmin(AppState.currentUser)) {
         return showToast('Akses Ditolak: Hanya Admin yang dapat membersihkan data dummy!', false);
       }
-      document.getElementById('modal-clear-dummy').classList.remove('hidden');
+      document.getElementById('modal-clear-dummy').classList.remove('hidden', 'd-none');
     }
 
     function closeClearDummyModal() {
