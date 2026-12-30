@@ -213,6 +213,7 @@ create table if not exists public.master_job (
   id text primary key,
   name text not null,
   satuan text not null default 'Ha',
+  icon text default '',
   created_by text default '',
   date_created text default '',
   modify_by text default '',
@@ -220,6 +221,7 @@ create table if not exists public.master_job (
   deleted_by text default '',
   date_delete text default ''
 );
+alter table public.master_job add column if not exists icon text default '';
 
 -- ----------------------------------------------------------------------------
 -- 4. TABEL TRANSAKSI: TARGETS_SPK, LOGS, COMMENTS, DOCUMENTS_SPK, FIELD_PHOTOS

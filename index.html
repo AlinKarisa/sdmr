@@ -187,6 +187,74 @@
       50% { opacity: 0.5; }
     }
 
+    /* Pill Pagination (Rounded bar + glowing active circle) */
+    .pill-pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 9999px;
+      padding: 0.45rem 1.1rem;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      margin-top: 0.9rem;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+    }
+    html.dark .pill-pagination-bar {
+      background: #111827 !important;
+      border-color: #1f2937 !important;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+    .pill-pag-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #475569;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 0.3rem 0.55rem;
+      border-radius: 9999px;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    html.dark .pill-pag-btn { color: #cbd5e1; }
+    .pill-pag-btn:hover:not(:disabled) { color: #1e293b; background: #f1f5f9; }
+    html.dark .pill-pag-btn:hover:not(:disabled) { color: #ffffff; background: #1f2937; }
+    .pill-pag-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .pill-pag-num {
+      min-width: 2rem;
+      height: 2rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #334155;
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-variant-numeric: tabular-nums;
+    }
+    html.dark .pill-pag-num { color: #cbd5e1; }
+    .pill-pag-num:hover:not(.active) { background: #f1f5f9; color: #0f172a; }
+    html.dark .pill-pag-num:hover:not(.active) { background: #1f2937; color: #ffffff; }
+    .pill-pag-num.active {
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.22), 0 4px 10px rgba(79, 70, 229, 0.35);
+    }
+    html.dark .pill-pag-num.active {
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.35), 0 4px 12px rgba(79, 70, 229, 0.45);
+    }
+
     /* Loading Overlay Dark Mode */
     .loading-overlay {
       position: fixed;
@@ -250,10 +318,19 @@
     </div>
   </div>
 
+  <!-- Boot Splash Screen: mencegah glitch tampil ke halaman Login saat refresh -->
+  <div id="boot-splash" class="fixed inset-0 z-[9998] bg-slate-50 dark:bg-[#0B0F19] flex flex-col items-center justify-center gap-4">
+    <div class="w-16 h-16 flex items-center justify-center">
+      <img src="https://lh3.googleusercontent.com/d/13ECm6wgBiJ9madBzNa_UM1l5pHi54zhU" alt="Logo SDMR" class="w-full h-full object-contain drop-shadow">
+    </div>
+    <div class="w-8 h-8 rounded-full border-slate-300 border-t-indigo-600 animate-spin" style="border-width:3px;border-style:solid;border-top-color:#4f46e5;"></div>
+    <p class="text-xs font-semibold text-slate-500 tracking-wide">Memuat SDMR...</p>
+  </div>
+
   <!-- ========================================== -->
   <!-- VIEW: AUTH (LOGIN, REGISTER, LUPA PASSWORD)-->
   <!-- ========================================== -->
-  <div id="auth-view" class="min-h-screen flex items-center justify-center p-4">
+  <div id="auth-view" class="d-none min-h-screen flex items-center justify-center p-4">
     <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-200">
       <div class="text-center mb-8">
         <div class="w-20 h-20 mx-auto mb-4 flex items-center justify-center">
@@ -680,6 +757,7 @@
                     </tbody>
                   </table>
                 </div>
+                <div id="spk-jobs-pagination"></div>
               </div>
 
               <div class="flex justify-end gap-3">
@@ -889,6 +967,7 @@
                   <tbody id="master-tbody" class="divide-y divide-slate-100"></tbody>
                 </table>
               </div>
+              <div id="master-pagination"></div>
             </div>
           </div>
         </div>
@@ -912,6 +991,7 @@
                 <tbody id="users-tbody" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
+            <div id="users-pagination"></div>
           </div>
 
           <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mt-6" id="user-request-box">
@@ -1043,14 +1123,7 @@
           </table>
         </div>
 
-        <div class="flex items-center justify-between text-xs pt-1">
-          <div class="text-slate-500">
-            Menampilkan <span id="pag-start" class="font-bold text-slate-800">1</span> -
-            <span id="pag-end" class="font-bold text-slate-800">5</span> dari
-            <span id="pag-total" class="font-bold text-slate-800">0</span> pekerjaan
-          </div>
-          <div class="flex items-center gap-1.5" id="pagination-controls"></div>
-        </div>
+        <div id="modal-job-pagination"></div>
       </div>
 
       <!-- TAB 2: FOTO LAPANGAN DIVISI -->
@@ -1165,6 +1238,7 @@
             <tbody id="hist-tbody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
+        <div id="hist-pagination"></div>
       </div>
 
       <!-- Footer -->
@@ -1311,12 +1385,14 @@
     </div>
   </div>
 
-  <!-- MODAL MASTER CRUD (ADMIN ONLY) -->
+  <!-- MODAL MASTER CRUD (ADMIN ONLY: TAMBAH / EDIT + ICON PICKER PEKERJAAN) -->
   <div id="modal-master" style="z-index: 60;" class="fixed inset-0 bg-slate-900/70 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
       <h3 class="font-bold text-base mb-4 text-navy" id="modal-master-title">Tambah Data Master</h3>
       <form id="form-master" onsubmit="submitMasterForm(event)">
         <input type="hidden" id="mm-type">
+        <input type="hidden" id="mm-edit-id">
+        <input type="hidden" id="mm-icon" value="fa-solid fa-helmet-safety">
         <div id="mm-parent-container" class="mb-4 d-none">
           <label class="block text-xs font-bold text-slate-600 mb-1" id="mm-parent-label">Induk (Parent)</label>
           <select id="mm-parent-id" class="w-full px-3 py-2 border rounded-lg text-sm outline-none bg-white"></select>
@@ -1329,9 +1405,16 @@
           <label class="block text-xs font-bold text-slate-600 mb-1">Satuan Pekerjaan</label>
           <input type="text" id="mm-satuan" class="w-full px-3 py-2 border rounded-lg text-sm outline-none" placeholder="Ha / meter / lubang">
         </div>
+        <div id="mm-icon-container" class="mb-4 d-none">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold text-slate-600">Pilih Ikon Pekerjaan</label>
+            <span id="mm-icon-preview" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-royal-blue border border-blue-200 text-xs font-semibold"><i class="fa-solid fa-helmet-safety"></i> Preview</span>
+          </div>
+          <div id="mm-icon-grid" class="grid grid-cols-6 sm:grid-cols-8 gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+        </div>
         <div class="flex justify-end gap-2 mt-5">
           <button type="button" onclick="closeMasterModal()" class="px-4 py-2 border rounded-lg text-xs font-semibold">Batal</button>
-          <button type="submit" class="px-4 py-2 bg-teal text-white rounded-lg text-xs font-bold">Simpan</button>
+          <button type="submit" class="px-5 py-2 bg-teal hover:bg-teal-600 text-white rounded-lg text-xs font-bold shadow">Simpan</button>
         </div>
       </form>
     </div>
@@ -1473,6 +1556,16 @@
       activeModalDivId: null,
       modalTablePage: 1,
       modalTablePageSize: 5,
+      masterPage: 1,
+      masterPageSize: 8,
+      usersPage: 1,
+      usersPageSize: 8,
+      spkPage: 1,
+      spkPageSize: 8,
+      spkDraftTargets: {},
+      histPage: 1,
+      histPageSize: 8,
+      histContext: null,
       autoScrollTimer: null,
       modalActiveTab: 'table',
       divChartInstances: {},
@@ -1693,9 +1786,101 @@
       return { label: s || 'BERJALAN', dotColor: 'bg-blue-600', pill: 'bg-blue-100 text-blue-800 border-blue-300' };
     }
 
+    // --- PILIHAN IKON PEKERJAAN (DIPILIH ADMIN DI KELOLA MASTER DATA) ---
+    const JOB_ICON_CHOICES = [
+      { icon: 'fa-solid fa-tree', label: 'Pohon / Chipping', boxClass: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+      { icon: 'fa-solid fa-seedling', label: 'Bibit / Tanam', boxClass: 'bg-lime-100 text-lime-700 border-lime-200' },
+      { icon: 'fa-solid fa-leaf', label: 'Daun / Tanaman', boxClass: 'bg-green-100 text-green-700 border-green-200' },
+      { icon: 'fa-solid fa-shield-virus', label: 'Eradikasi', boxClass: 'bg-rose-100 text-rose-700 border-rose-200' },
+      { icon: 'fa-solid fa-water', label: 'Parit / Rorak', boxClass: 'bg-sky-100 text-sky-700 border-sky-200' },
+      { icon: 'fa-solid fa-road', label: 'Pasar Pikul', boxClass: 'bg-amber-100 text-amber-700 border-amber-200' },
+      { icon: 'fa-solid fa-wave-square', label: 'Parit DRB', boxClass: 'bg-cyan-100 text-cyan-700 border-cyan-200' },
+      { icon: 'fa-solid fa-grip-lines', label: 'Field Drain', boxClass: 'bg-blue-100 text-blue-700 border-blue-200' },
+      { icon: 'fa-solid fa-water-ladder', label: 'Collection Drain', boxClass: 'bg-indigo-100 text-indigo-700 border-indigo-200' },
+      { icon: 'fa-solid fa-layer-group', label: 'Double Teras', boxClass: 'bg-teal-100 text-teal-700 border-teal-200' },
+      { icon: 'fa-solid fa-mountain', label: 'SRB / Bukit', boxClass: 'bg-orange-100 text-orange-700 border-orange-200' },
+      { icon: 'fa-solid fa-route', label: 'Jalan Kontur', boxClass: 'bg-slate-200 text-slate-700 border-slate-300' },
+      { icon: 'fa-solid fa-spray-can-sparkles', label: 'Semprot', boxClass: 'bg-purple-100 text-purple-700 border-purple-200' },
+      { icon: 'fa-solid fa-flask', label: 'Pupuk', boxClass: 'bg-violet-100 text-violet-700 border-violet-200' },
+      { icon: 'fa-solid fa-tractor', label: 'Alat Berat', boxClass: 'bg-amber-100 text-amber-800 border-amber-300' },
+      { icon: 'fa-solid fa-truck', label: 'Angkutan', boxClass: 'bg-slate-100 text-slate-700 border-slate-300' },
+      { icon: 'fa-solid fa-compass-drafting', label: 'Pancang / Ukur', boxClass: 'bg-blue-100 text-indigo-700 border-blue-200' },
+      { icon: 'fa-solid fa-ruler-combined', label: 'Chambering', boxClass: 'bg-cyan-100 text-cyan-800 border-cyan-300' },
+      { icon: 'fa-solid fa-droplet', label: 'Irigasi / Air', boxClass: 'bg-sky-100 text-blue-700 border-sky-200' },
+      { icon: 'fa-solid fa-circle-dot', label: 'Lubang Tanam', boxClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+      { icon: 'fa-solid fa-trowel', label: 'Gali / Tutup', boxClass: 'bg-orange-100 text-orange-800 border-orange-200' },
+      { icon: 'fa-solid fa-hammer', label: 'Konstruksi', boxClass: 'bg-stone-200 text-stone-700 border-stone-300' },
+      { icon: 'fa-solid fa-sun', label: 'LC / Pembukaan', boxClass: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
+      { icon: 'fa-solid fa-helmet-safety', label: 'Umum', boxClass: 'bg-blue-50 text-royal-blue border-blue-200' }
+    ];
+
+    function renderPillPagination(containerId, { page, pageSize, total, onPageClick }) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      if (total <= 0) { el.innerHTML = ''; return; }
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      const cur = Math.min(Math.max(1, page), totalPages);
+      const start = (cur - 1) * pageSize + 1;
+      const end = Math.min(cur * pageSize, total);
+
+      const nums = [];
+      if (totalPages <= 7) {
+        for (let i = 1; i <= totalPages; i++) nums.push(i);
+      } else {
+        nums.push(1);
+        if (cur > 3) nums.push('...');
+        const s = Math.max(2, cur - 1);
+        const e = Math.min(totalPages - 1, cur + 1);
+        for (let i = s; i <= e; i++) nums.push(i);
+        if (cur < totalPages - 2) nums.push('...');
+        nums.push(totalPages);
+      }
+
+      const pageBtns = nums.map(n => {
+        if (n === '...') return '<span class="px-1 text-xs text-slate-400 select-none">…</span>';
+        const active = n === cur ? 'active' : '';
+        return '<button type="button" class="pill-pag-num ' + active + '" onclick="' + onPageClick + '(' + n + ')">' + n + '</button>';
+      }).join('');
+
+      el.innerHTML =
+        '<div class="pill-pagination-bar">' +
+          '<div class="flex items-center gap-1">' +
+            '<button type="button" class="pill-pag-btn" ' + (cur <= 1 ? 'disabled' : 'onclick="' + onPageClick + '(' + (cur - 1) + ')"') + '>' +
+              '<i class="fa-solid fa-chevron-left text-[10px]"></i>' +
+              '<span class="hidden sm:inline">Previous</span>' +
+            '</button>' +
+            '<div class="flex items-center gap-1">' + pageBtns + '</div>' +
+            '<button type="button" class="pill-pag-btn" ' + (cur >= totalPages ? 'disabled' : 'onclick="' + onPageClick + '(' + (cur + 1) + ')"') + '>' +
+              '<span class="hidden sm:inline">Next</span>' +
+              '<i class="fa-solid fa-chevron-right text-[10px]"></i>' +
+            '</button>' +
+          '</div>' +
+          '<div class="text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums pl-2">' +
+            'Showing <strong class="text-slate-800">' + start + '-' + end + '</strong> of <strong class="text-slate-800">' + total + '</strong> results' +
+          '</div>' +
+        '</div>';
+    }
+
     // --- IKON SETIAP PEKERJAAN DI DASHBOARD & TABEL ---
-    function getJobIconInfo(jobName) {
-      const n = String(jobName || '').toLowerCase();
+    function getJobIconInfo(jobOrName) {
+      if (jobOrName && typeof jobOrName === 'object') {
+        const customIcon = String(jobOrName.icon || '').trim();
+        if (customIcon) {
+          const preset = JOB_ICON_CHOICES.find(c => c.icon === customIcon);
+          return { icon: customIcon, boxClass: preset ? preset.boxClass : 'bg-blue-50 text-royal-blue border-blue-200' };
+        }
+        jobOrName = jobOrName.name || '';
+      }
+      const n = String(jobOrName || '').toLowerCase();
+      if (n.includes('tanam mb') || n.includes('mucuna')) {
+        return { icon: 'fa-solid fa-leaf', boxClass: 'bg-green-100 text-green-700 border-green-200' };
+      }
+      if (n.includes('pancang')) {
+        return { icon: 'fa-solid fa-compass-drafting', boxClass: 'bg-blue-100 text-indigo-700 border-blue-200' };
+      }
+      if (n.includes('chambering')) {
+        return { icon: 'fa-solid fa-ruler-combined', boxClass: 'bg-cyan-100 text-cyan-800 border-cyan-300' };
+      }
       if (n.includes('chipping') || n.includes('pokok')) {
         return { icon: 'fa-solid fa-tree', boxClass: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
       }
@@ -1898,7 +2083,8 @@
           
           updateUserBadgeUI();
           buildSidebarMenus();
-          navigate('dashboard', true); // Segarkan tampilan ke dashboard sesuai role baru
+          const targetRoute = parseHashRoute();
+          navigate(targetRoute, true); // Pertahankan route aktif atau ke dashboard
           showToast('Selamat Datang, ' + res.user.username + ' (' + getRoleBadgeInfo(res.user.role).title + ')');
           await fetchInitialData();
           window.SDMR_API.subscribeRealtime((changedTables) => {
@@ -1987,9 +2173,11 @@
       const pageTitleEl = document.getElementById('page-title');
       if (pageTitleEl) pageTitleEl.innerText = 'Dashboard Feed Divisi';
 
-      // Alihkan view ke login
+      // Alihkan view ke login & perbarui hash route
+      document.getElementById('boot-splash')?.classList.add('d-none');
       document.getElementById('app-layout').classList.add('d-none');
       document.getElementById('auth-view').classList.remove('d-none');
+      window.location.hash = '#/login';
       switchAuthView('login');
     }
 
@@ -2241,7 +2429,15 @@
       document.getElementById('overlay').classList.toggle('show');
     }
 
-    function navigate(viewId, isFresh = true) {
+    const VALID_ROUTES = ['dashboard', 'input', 'target-spk', 'documents', 'photos', 'master', 'users'];
+    function parseHashRoute() {
+      const raw = String(window.location.hash || '').replace(/^#\/?/, '').split('?')[0].trim().toLowerCase();
+      if (VALID_ROUTES.includes(raw)) return raw;
+      return 'dashboard';
+    }
+
+    function navigate(viewId, isFresh = true, skipHash = false) {
+      if (!VALID_ROUTES.includes(viewId)) viewId = 'dashboard';
       if (viewId === 'master' && !isAdmin(AppState.currentUser)) {
         showToast('Akses Ditolak: Hanya Admin yang dapat mengelola Master Data!', false);
         return navigate('dashboard');
@@ -2278,6 +2474,10 @@
       if (viewId === 'photos' && isFresh) renderPhotosView();
       if (viewId === 'master' && isFresh) renderMasterData();
       if (viewId === 'users' && isFresh) renderUserManager();
+
+      if (!skipHash && window.location.hash !== '#/' + viewId) {
+        window.location.hash = '#/' + viewId;
+      }
 
       if (window.innerWidth <= 768) {
         document.getElementById('sidebar').classList.remove('open');
@@ -2454,7 +2654,7 @@
                 ${displayJobs.map(j => {
                   const jobItem = (AppState.master.job || []).find(x => String(x.id) === String(j.job_id)) || { name: 'Pekerjaan' };
                   const vis = getStatusVisual(j.status);
-                  const jIcon = getJobIconInfo(jobItem.name);
+                  const jIcon = getJobIconInfo(jobItem);
                   return `
                     <button type="button" onclick="openJobHistoryModal('${divId}', '${j.job_id}')" title="Klik untuk lihat riwayat detail ${jobItem.name}" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-slate-700 transition cursor-pointer text-left shadow-2xs group">
                       <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg border flex-shrink-0 ${jIcon.boxClass}"><i class="${jIcon.icon} text-[11px]"></i></span>
@@ -3338,9 +3538,12 @@
       const endIdx = Math.min(startIdx + pageSize, total);
       const pageJobs = jobs.slice(startIdx, endIdx);
 
-      document.getElementById('pag-start').innerText = total > 0 ? (startIdx + 1) : 0;
-      document.getElementById('pag-end').innerText = endIdx;
-      document.getElementById('pag-total').innerText = total;
+      renderPillPagination('modal-job-pagination', {
+        page: AppState.modalTablePage,
+        pageSize: AppState.modalTablePageSize,
+        total: total,
+        onPageClick: 'goToModalPage'
+      });
 
       const adminUser = isAdmin(AppState.currentUser);
       const canEditApproved = isAdmin(AppState.currentUser) || isHoR(AppState.currentUser);
@@ -3369,7 +3572,7 @@
                 ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-cyan-100 text-cyan-800 border border-cyan-300 whitespace-nowrap"><i class="fa-solid fa-bolt"></i> Auto (PMNP)</span>`
                 : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap"><i class="fa-solid fa-check"></i> Approved</span>`)
             : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap"><i class="fa-solid fa-clock"></i> Pending</span>`;
-          const jIcon = getJobIconInfo(jobDef.name);
+          const jIcon = getJobIconInfo(jobDef);
 
           // Tombol Aksi:
           // 1. Detail Riwayat: melihat data dari awal mulai sampai hari ini
@@ -3435,24 +3638,24 @@
         });
       }
 
-      // Pagination
-      const pag = document.getElementById('pagination-controls');
-      pag.innerHTML = '';
-      if (totalPages > 1) {
-        for (let p = 1; p <= totalPages; p++) {
-          pag.innerHTML += `
-            <button onclick="goToModalPage(${p})" class="w-7 h-7 rounded-lg text-xs font-bold ${p === AppState.modalTablePage ? 'bg-royal-blue text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${p}</button>
-          `;
-        }
-      }
+      // Pagination dirender oleh renderPillPagination()
     }
 
     // --- MODAL RIWAYAT / DETAIL PEKERJAAN LENGKAP (AWAL MULAI S.D HARI INI) ---
-    function openJobHistoryModal(divisiId, jobId) {
+    function goToHistPage(p) {
+      AppState.histPage = p;
+      if (AppState.histContext) {
+        openJobHistoryModal(AppState.histContext.divisiId, AppState.histContext.jobId, true);
+      }
+    }
+
+    function openJobHistoryModal(divisiId, jobId, keepPage = false) {
+      AppState.histContext = { divisiId, jobId };
+      if (!keepPage) AppState.histPage = 1;
       const h = getHierarchy(divisiId);
       const jobDef = (AppState.master.job || []).find(j => String(j.id) === String(jobId)) || { name: 'Pekerjaan', satuan: 'Ha' };
       
-      const histIcon = getJobIconInfo(jobDef.name);
+      const histIcon = getJobIconInfo(jobDef);
       document.getElementById('hist-job-title').innerHTML = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg border mr-2 align-middle ${histIcon.boxClass}"><i class="${histIcon.icon} text-xs"></i></span>${jobDef.name}`;
       document.getElementById('hist-hierarchy-subtitle').innerText = `${h.psm} • ${h.region} • ${h.pt} • ${h.estate} - ${h.divisi}`;
 
@@ -3475,12 +3678,22 @@
       const tbody = document.getElementById('hist-tbody');
       tbody.innerHTML = '';
 
+      renderPillPagination('hist-pagination', {
+        page: AppState.histPage,
+        pageSize: AppState.histPageSize,
+        total: historyLogs.length,
+        onPageClick: 'goToHistPage'
+      });
+
       if (historyLogs.length === 0) {
         tbody.innerHTML = `<tr><td colspan="11" class="text-center py-6 text-slate-400 italic">Belum ada riwayat progres tercatat untuk pekerjaan ini.</td></tr>`;
       } else {
         const canEditApproved = isAdmin(AppState.currentUser) || isHoR(AppState.currentUser);
+        const hStart = (AppState.histPage - 1) * AppState.histPageSize;
+        const hSlice = historyLogs.slice(hStart, hStart + AppState.histPageSize);
 
-        historyLogs.forEach((log, idx) => {
+        hSlice.forEach((log, localIdx) => {
+          const idx = hStart + localIdx;
           const vis = getStatusVisual(log.status);
           const isApproved = log.approved_by_uid && log.approved_by_uid !== '';
 
@@ -4381,7 +4594,7 @@
     function handleJobSelect() {
       const jobId = document.getElementById('inp-job').value;
       const job = (AppState.master.job || []).find(x => String(x.id) === String(jobId));
-      updateJobIconPreview(job ? job.name : '');
+      updateJobIconPreview(job || '');
       const sat = job ? (job.satuan || 'Ha') : 'Ha';
       document.getElementById('satuan-label-1').innerText = sat;
       document.getElementById('satuan-label-2').innerText = sat;
@@ -4662,18 +4875,36 @@
       renderSpkJobsTable();
     }
 
-    function renderSpkJobsTable() {
+    function saveSpkDraftFromDom() {
+      const divId = document.getElementById('spk-divisi')?.value;
+      if (!divId) return;
+      if (!AppState.spkDraftTargets[divId]) AppState.spkDraftTargets[divId] = {};
+      document.querySelectorAll('.spk-target-input').forEach(inp => {
+        AppState.spkDraftTargets[divId][inp.dataset.jobId] = inp.value;
+      });
+    }
+
+    function goToSpkPage(p) {
+      saveSpkDraftFromDom();
+      AppState.spkPage = p;
+      renderSpkJobsTable(true);
+    }
+
+    function renderSpkJobsTable(keepPage = false) {
+      if (!keepPage) AppState.spkPage = 1;
       const divId = document.getElementById('spk-divisi')?.value;
       const tbody = document.getElementById('spk-jobs-tbody');
       tbody.innerHTML = '';
 
       if (!divId) {
+        renderPillPagination('spk-jobs-pagination', { page: 1, pageSize: AppState.spkPageSize, total: 0, onPageClick: 'goToSpkPage' });
         tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-400 italic">Silakan pilih Divisi di atas untuk memuat rincian pekerjaan.</td></tr>`;
         return;
       }
 
       const jobs = AppState.master.job || [];
       if (jobs.length === 0) {
+        renderPillPagination('spk-jobs-pagination', { page: 1, pageSize: AppState.spkPageSize, total: 0, onPageClick: 'goToSpkPage' });
         tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-400 italic">Belum ada master pekerjaan terdaftar.</td></tr>`;
         return;
       }
@@ -4684,9 +4915,21 @@
         document.getElementById('spk-nomor-input').value = existingTargets[0].spk_no;
       }
 
-      jobs.forEach((j, idx) => {
+      const draftMap = AppState.spkDraftTargets[divId] || {};
+      const sStart = (AppState.spkPage - 1) * AppState.spkPageSize;
+      const sSlice = jobs.slice(sStart, sStart + AppState.spkPageSize);
+      renderPillPagination('spk-jobs-pagination', {
+        page: AppState.spkPage,
+        pageSize: AppState.spkPageSize,
+        total: jobs.length,
+        onPageClick: 'goToSpkPage'
+      });
+
+      sSlice.forEach((j, localIdx) => {
+        const idx = sStart + localIdx;
         const found = existingTargets.find(t => String(t.job_id) === String(j.id));
-        const val = found ? found.target : 0;
+        const val = (draftMap[j.id] !== undefined) ? draftMap[j.id] : (found ? found.target : 0);
+        const jIcon = getJobIconInfo(j);
         const statusBadge = found && parseFloat(found.target) > 0 ? 
           `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">Tersimpan</span>` :
           `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500">Belum Ada</span>`;
@@ -4695,7 +4938,7 @@
         tr.className = "border-b border-slate-100 hover:bg-slate-50";
         tr.innerHTML = `
           <td class="p-3 text-center text-slate-400 font-bold">${idx + 1}</td>
-          <td class="p-3 font-bold text-slate-800">${j.name}</td>
+          <td class="p-3 font-bold text-slate-800"><div class="flex items-center gap-2"><span class="inline-flex items-center justify-center w-6 h-6 rounded-lg border flex-shrink-0 ${jIcon.boxClass}"><i class="${jIcon.icon} text-[11px]"></i></span><span>${j.name}</span></div></td>
           <td class="p-3 text-center text-slate-500 font-semibold">${j.satuan || 'Ha'}</td>
           <td class="p-3 text-right">
             <input type="number" step="any" min="0" data-job-id="${j.id}" value="${val}" class="spk-target-input w-36 bg-blue-50/50 border border-slate-300 rounded-lg px-2.5 py-1 text-right font-mono font-bold text-navy outline-none focus:ring-2 focus:ring-royal-blue">
@@ -4711,14 +4954,14 @@
       const divId = document.getElementById('spk-divisi').value;
       if (!divId) return showToast('Pilih divisi terlebih dahulu!', false);
 
+      saveSpkDraftFromDom();
       const spkNo = document.getElementById('spk-nomor-input').value.trim();
-      const inputs = document.querySelectorAll('.spk-target-input');
-      const targets = [];
-
-      inputs.forEach(inp => {
-        const jobId = inp.dataset.jobId;
-        const targetVal = parseFloat(inp.value) || 0;
-        targets.push({ job_id: jobId, target: targetVal });
+      const draftMap = AppState.spkDraftTargets[divId] || {};
+      const existingTargets = (AppState.spkTargets || []).filter(t => String(t.divisi_id) === String(divId));
+      const targets = (AppState.master.job || []).map(j => {
+        const found = existingTargets.find(t => String(t.job_id) === String(j.id));
+        const rawVal = (draftMap[j.id] !== undefined) ? draftMap[j.id] : (found ? found.target : 0);
+        return { job_id: j.id, target: parseFloat(rawVal) || 0 };
       });
 
       const payload = {
@@ -4731,10 +4974,11 @@
       showLoader('Menyimpan target SPK/LoA...');
       try {
         const res = await API.call('saveSpkTargets', payload);
+        delete AppState.spkDraftTargets[divId];
         await syncTables(['targets_spk', 'logs']);
         hideLoader();
         showToast(res.message);
-        renderSpkJobsTable();
+        renderSpkJobsTable(true);
       } catch (err) { hideLoader(); showToast(err.message, false); }
     }
 
@@ -5027,8 +5271,35 @@
         b.classList.remove('bg-slate-800', 'text-white');
         if (b.dataset.tab === type) b.classList.add('bg-slate-800', 'text-white');
       });
+      AppState.masterPage = 1;
       document.getElementById('master-title').innerText = `Kelola Entitas ${type.toUpperCase()}`;
       renderMasterData();
+    }
+
+    function goToMasterPage(p) {
+      AppState.masterPage = p;
+      renderMasterData();
+    }
+
+    function renderMasterIconPicker(selectedIcon) {
+      const grid = document.getElementById('mm-icon-grid');
+      const hidden = document.getElementById('mm-icon');
+      const preview = document.getElementById('mm-icon-preview');
+      if (!grid || !hidden) return;
+      const current = selectedIcon || 'fa-solid fa-helmet-safety';
+      hidden.value = current;
+      const matched = JOB_ICON_CHOICES.find(c => c.icon === current) || JOB_ICON_CHOICES[JOB_ICON_CHOICES.length - 1];
+      if (preview) {
+        preview.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ' + matched.boxClass;
+        preview.innerHTML = '<i class="' + matched.icon + '"></i> ' + matched.label;
+      }
+      grid.innerHTML = JOB_ICON_CHOICES.map(choice => {
+        const isSelected = choice.icon === current;
+        return '<button type="button" title="' + choice.label + '" onclick="renderMasterIconPicker(\'' + choice.icon + '\')" ' +
+          'class="w-9 h-9 rounded-xl border flex items-center justify-center transition ' + choice.boxClass + ' ' +
+          (isSelected ? 'ring-2 ring-indigo-600 scale-105 shadow-sm' : 'opacity-80 hover:opacity-100 hover:scale-105') + '">' +
+          '<i class="' + choice.icon + ' text-sm"></i></button>';
+      }).join('');
     }
 
     function renderMasterData() {
@@ -5038,66 +5309,95 @@
       const thead = document.getElementById('master-thead');
       const tbody = document.getElementById('master-tbody');
 
-      let th = `<th class="p-3 font-semibold w-14 text-center">No</th>`;
+      let th = '<th class="p-3 font-semibold w-14 text-center">No</th>';
       if (['region', 'pt', 'estate', 'divisi'].includes(type)) {
         const parentTypeMap = { 'region': 'PSM', 'pt': 'Region', 'estate': 'PT', 'divisi': 'Estate' };
-        th += `<th class="p-3 font-semibold">Terkoneksi ke (${parentTypeMap[type]})</th>`;
+        th += '<th class="p-3 font-semibold">Terkoneksi ke (' + parentTypeMap[type] + ')</th>';
       }
-      th += `<th class="p-3 font-semibold">Nama / Label</th>`;
-      if (type === 'job') th += `<th class="p-3 font-semibold">Satuan Output</th>`;
-      th += `<th class="p-3 font-semibold text-center w-28">Aksi</th>`;
+      if (type === 'job') th += '<th class="p-3 font-semibold text-center w-16">Ikon</th>';
+      th += '<th class="p-3 font-semibold">Nama / Label</th>';
+      if (type === 'job') th += '<th class="p-3 font-semibold">Satuan Output</th>';
+      th += '<th class="p-3 font-semibold text-center w-40">Aksi</th>';
       thead.innerHTML = th;
+
+      const totalPages = Math.max(1, Math.ceil(list.length / AppState.masterPageSize));
+      if (AppState.masterPage > totalPages) AppState.masterPage = totalPages;
+      const mStart = (AppState.masterPage - 1) * AppState.masterPageSize;
+      const mSlice = list.slice(mStart, mStart + AppState.masterPageSize);
+      renderPillPagination('master-pagination', {
+        page: AppState.masterPage,
+        pageSize: AppState.masterPageSize,
+        total: list.length,
+        onPageClick: 'goToMasterPage'
+      });
 
       tbody.innerHTML = '';
       if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center italic text-slate-400">Data master kosong.</td></tr>`;
+        tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center italic text-slate-400">Data master kosong.</td></tr>';
         return;
       }
 
-      list.forEach((item, i) => {
-        let row = `<tr><td class="p-3 text-center text-slate-400 font-bold">${i + 1}</td>`;
+      mSlice.forEach((item, localIdx) => {
+        const i = mStart + localIdx;
+        let row = '<tr><td class="p-3 text-center text-slate-400 font-bold">' + (i + 1) + '</td>';
         if (['region', 'pt', 'estate', 'divisi'].includes(type)) {
           let pName = '-';
           const pType = type === 'region' ? 'psm' : (type === 'pt' ? 'region' : (type === 'estate' ? 'pt' : 'estate'));
           const pItem = (AppState.master[pType] || []).find(x => String(x.id) === String(item.parent_id));
           if (pItem) pName = pItem.name;
-          row += `<td class="p-3 text-xs font-bold text-slate-500 uppercase">${pName}</td>`;
+          row += '<td class="p-3 text-xs font-bold text-slate-500 uppercase">' + pName + '</td>';
         }
-        row += `<td class="p-3 font-bold text-navy text-sm uppercase">${item.name}</td>`;
         if (type === 'job') {
-          row += `<td class="p-3 font-semibold text-slate-600">${item.satuan || 'Ha'}</td>`;
+          const jIcon = getJobIconInfo(item);
+          row += '<td class="p-3 text-center"><span class="inline-flex items-center justify-center w-8 h-8 rounded-xl border ' + jIcon.boxClass + '"><i class="' + jIcon.icon + ' text-xs"></i></span></td>';
         }
-        row += `
-          <td class="p-3 text-center">
-            <button type="button" onclick="handleDeleteMaster('${type}', '${item.id}')" class="text-xs bg-red-50 text-red-600 border border-red-200 px-3 py-1 rounded font-bold hover:bg-red-600 hover:text-white transition">Hapus</button>
-          </td></tr>
-        `;
+        row += '<td class="p-3 font-bold text-navy text-sm uppercase">' + item.name + '</td>';
+        if (type === 'job') {
+          row += '<td class="p-3 font-semibold text-slate-600">' + (item.satuan || 'Ha') + '</td>';
+        }
+        row += '<td class="p-3 text-center"><div class="inline-flex items-center gap-1.5">' +
+          '<button type="button" onclick="openMasterModal(\'' + item.id + '\')" class="text-xs bg-blue-50 text-royal-blue border border-blue-200 px-2.5 py-1 rounded font-bold hover:bg-royal-blue hover:text-white transition">Edit</button>' +
+          '<button type="button" onclick="handleDeleteMaster(\'' + type + '\', \'' + item.id + '\')" class="text-xs bg-red-50 text-red-600 border border-red-200 px-2.5 py-1 rounded font-bold hover:bg-red-600 hover:text-white transition">Hapus</button>' +
+          '</div></td></tr>';
         tbody.innerHTML += row;
       });
     }
 
-    function openMasterModal() {
+    function openMasterModal(editId = null) {
       const type = AppState.currentMasterTab;
       document.getElementById('mm-type').value = type;
+      document.getElementById('mm-edit-id').value = editId || '';
       document.getElementById('form-master').reset();
 
       const pc = document.getElementById('mm-parent-container');
       const sc = document.getElementById('mm-satuan-container');
+      const ic = document.getElementById('mm-icon-container');
       pc.classList.add('d-none');
       sc.classList.add('d-none');
+      ic.classList.add('d-none');
       document.getElementById('mm-parent-id').required = false;
+
+      const existing = editId ? (AppState.master[type] || []).find(x => String(x.id) === String(editId)) : null;
 
       if (['region', 'pt', 'estate', 'divisi'].includes(type)) {
         pc.classList.remove('d-none');
         document.getElementById('mm-parent-id').required = true;
         const pType = type === 'region' ? 'psm' : (type === 'pt' ? 'region' : (type === 'estate' ? 'pt' : 'estate'));
-        document.getElementById('mm-parent-label').innerText = `Hubungkan ke ${pType.toUpperCase()}`;
+        document.getElementById('mm-parent-label').innerText = 'Hubungkan ke ' + pType.toUpperCase();
         populateSelect('mm-parent-id', AppState.master[pType] || []);
+        if (existing) document.getElementById('mm-parent-id').value = existing.parent_id || '';
+      }
+      if (existing) {
+        document.getElementById('mm-name').value = existing.name || '';
       }
       if (type === 'job') {
         sc.classList.remove('d-none');
+        ic.classList.remove('d-none');
+        document.getElementById('mm-satuan').value = existing ? (existing.satuan || 'Ha') : '';
+        const initialIcon = existing ? getJobIconInfo(existing).icon : 'fa-solid fa-helmet-safety';
+        renderMasterIconPicker(initialIcon);
       }
-      document.getElementById('modal-master-title').innerText = `Tambah Data ${type.toUpperCase()}`;
+      document.getElementById('modal-master-title').innerText = (existing ? 'Edit' : 'Tambah') + ' Data ' + type.toUpperCase();
       document.getElementById('modal-master').classList.remove('hidden');
     }
 
@@ -5108,26 +5408,37 @@
     async function submitMasterForm(e) {
       e.preventDefault();
       const type = document.getElementById('mm-type').value;
+      const editId = document.getElementById('mm-edit-id').value;
       const name = document.getElementById('mm-name').value.trim();
       const parent_id = document.getElementById('mm-parent-id').value;
       const satuan = document.getElementById('mm-satuan').value.trim();
+      const icon = document.getElementById('mm-icon').value.trim();
 
-      const newObj = {
-        id: type + '_' + new Date().getTime(),
+      const payload = {
+        id: editId || (type + '_' + new Date().getTime()),
         name: name,
         parent_id: parent_id,
         satuan: satuan,
+        icon: type === 'job' ? icon : undefined,
         actor_user_id: AppState.currentUser ? AppState.currentUser.id : 'u_admin'
       };
 
-      showLoader('Menyimpan master data...');
+      showLoader(editId ? 'Memperbarui master data...' : 'Menyimpan master data...');
       try {
-        const res = await API.call('saveMasterData', type, newObj);
+        const res = editId
+          ? await API.call('updateMasterData', type, editId, payload)
+          : await API.call('saveMasterData', type, payload);
+        if (!res || !res.success) {
+          hideLoader();
+          showToast((res && res.message) ? res.message : 'Gagal menyimpan master data.', false);
+          return;
+        }
         closeMasterModal();
         await syncTables(['master_' + type]);
         hideLoader();
         showToast(res.message);
         renderMasterData();
+        if (AppState.currentView === 'dashboard') renderDashboardCards(false);
       } catch (err) { hideLoader(); showToast(err.message, false); }
     }
 
@@ -5218,6 +5529,11 @@
     }
 
     // --- VIEW 7: USER MANAGEMENT & ROLE APPROVAL ---
+    function goToUsersPage(p) {
+      AppState.usersPage = p;
+      renderUserManager();
+    }
+
     function renderUserManager() {
       const adminBox = document.getElementById('user-admin-box');
       if (adminBox) {
@@ -5228,11 +5544,21 @@
         const tbody = document.getElementById('users-tbody');
         tbody.innerHTML = '';
         const list = AppState.allUsers || [];
+        const totalPages = Math.max(1, Math.ceil(list.length / AppState.usersPageSize));
+        if (AppState.usersPage > totalPages) AppState.usersPage = totalPages;
+        const uStart = (AppState.usersPage - 1) * AppState.usersPageSize;
+        const uSlice = list.slice(uStart, uStart + AppState.usersPageSize);
+        renderPillPagination('users-pagination', {
+          page: AppState.usersPage,
+          pageSize: AppState.usersPageSize,
+          total: list.length,
+          onPageClick: 'goToUsersPage'
+        });
 
         if (list.length === 0) {
           tbody.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-slate-400 italic">Tidak ada antrean pengguna.</td></tr>`;
         } else {
-          list.forEach(u => {
+          uSlice.forEach(u => {
             let actionButtons = [];
             if (u.requestRole && u.requestRole !== '') {
               actionButtons.push(`<button type="button" onclick="handleApproveUserRole('${u.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold shadow-xs">Setujui</button>`);
@@ -5299,13 +5625,33 @@
       } catch (err) { hideLoader(); showToast(err.message, false); }
     }
 
-    // Cek konfigurasi & pulihkan sesi login multi-user dari Supabase Auth
+    // Multi-route listener untuk tombol Back/Forward browser
+    window.addEventListener('hashchange', () => {
+      if (!AppState.currentUser) return;
+      const nextRoute = parseHashRoute();
+      if (nextRoute !== AppState.currentView) {
+        navigate(nextRoute, true, true);
+      }
+    });
+
+    // Zero-glitch boot: tampilkan boot splash sampai sesi terverifikasi, lalu langsung ke route aktif
     (async function initSupabaseApp() {
+      const splash = document.getElementById('boot-splash');
+      const authView = document.getElementById('auth-view');
+      const appLayout = document.getElementById('app-layout');
+      const showLogin = () => {
+        if (splash) splash.classList.add('d-none');
+        if (appLayout) appLayout.classList.add('d-none');
+        if (authView) authView.classList.remove('d-none');
+      };
+
       if (!window.SDMR_API || !window.SDMR_API.isConfigured()) {
+        showLogin();
         const banner = document.getElementById('supabase-setup-banner');
         if (banner) banner.classList.remove('d-none');
         return;
       }
+
       try {
         const active = await window.SDMR_API.getActiveSessionUser();
         if (active && active.user) {
@@ -5313,21 +5659,26 @@
           AppState.currentUser = active.user;
           AppState.likedCommentIds = getLikedCommentsStorage();
           saveSessionStorage(AppState.sessionToken, AppState.currentUser);
-          document.getElementById('auth-view').classList.add('d-none');
-          document.getElementById('app-layout').classList.remove('d-none');
+          const desiredRoute = parseHashRoute();
+          if (authView) authView.classList.add('d-none');
+          if (appLayout) appLayout.classList.remove('d-none');
           updateUserBadgeUI();
           buildSidebarMenus();
-          navigate('dashboard', true);
-          await fetchInitialData();
+          navigate(desiredRoute, false, false);
+          await fetchInitialData(false);
+          navigate(desiredRoute, true, true);
+          if (splash) splash.classList.add('d-none');
           window.SDMR_API.subscribeRealtime((changedTables) => {
             if (AppState.currentUser && !isSyncInProgress && !isUserActivelyEditing()) {
               syncTables(changedTables, true);
             }
           });
+          return;
         }
       } catch (err) {
         console.warn('Session restore skipped:', err.message);
       }
+      showLogin();
     })();
 
     // Pembersihan residu data mock lokal dari browser

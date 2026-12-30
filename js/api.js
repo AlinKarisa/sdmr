@@ -455,11 +455,57 @@
       }
       if (safeType === 'job') {
         row.satuan = obj.satuan || 'Ha';
+        if (obj.icon !== undefined) row.icon = String(obj.icon || '').trim();
       }
 
-      const { error } = await sb.from('master_' + safeType).insert(row);
+      let { error } = await sb.from('master_' + safeType).insert(row);
+      if (error && safeType === 'job' && String(error.message || '').toLowerCase().includes('icon')) {
+        delete row.icon;
+        const retry = await sb.from('master_' + safeType).insert(row);
+        error = retry.error;
+        if (!error) {
+          return { success: true, message: 'Data JOB tersimpan, namun kolom icon belum ada di DB (jalankan ALTER TABLE master_job ADD COLUMN icon text).' };
+        }
+      }
       if (error) return { success: false, message: 'Gagal menyimpan: ' + error.message };
       return { success: true, message: 'Data ' + safeType.toUpperCase() + ' berhasil disimpan!' };
+    },
+
+    async updateMasterData(type, id, obj) {
+      const sb = getClient();
+      const profile = await getCurrentProfile();
+      const check = assertRole(profile, isAdminRole, 'Akses Ditolak: Hanya Admin / PMNP yang berhak mengubah master data!');
+      if (!check.allowed) return { success: false, message: check.message };
+
+      const safeType = String(type || '').trim().toLowerCase();
+      if (!ALLOWED_MASTER_TYPES.includes(safeType)) {
+        return { success: false, message: 'Tipe master data tidak valid.' };
+      }
+
+      const patch = {
+        name: String(obj.name || '').trim(),
+        modify_by: profile.id,
+        date_modify: nowTimestamp()
+      };
+      if (['region', 'pt', 'estate', 'divisi'].includes(safeType) && obj.parent_id !== undefined) {
+        patch.parent_id = obj.parent_id || null;
+      }
+      if (safeType === 'job') {
+        patch.satuan = obj.satuan || 'Ha';
+        if (obj.icon !== undefined) patch.icon = String(obj.icon || '').trim();
+      }
+
+      let { error } = await sb.from('master_' + safeType).update(patch).eq('id', String(id));
+      if (error && safeType === 'job' && String(error.message || '').toLowerCase().includes('icon')) {
+        delete patch.icon;
+        const retry = await sb.from('master_' + safeType).update(patch).eq('id', String(id));
+        error = retry.error;
+        if (!error) {
+          return { success: true, message: 'Data JOB diperbarui, namun kolom icon belum ada di DB (jalankan ALTER TABLE master_job ADD COLUMN icon text).' };
+        }
+      }
+      if (error) return { success: false, message: 'Gagal memperbarui: ' + error.message };
+      return { success: true, message: 'Data ' + safeType.toUpperCase() + ' berhasil diperbarui!' };
     },
 
     async deleteMasterData(type, id) {
