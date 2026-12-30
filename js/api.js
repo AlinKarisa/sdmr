@@ -319,8 +319,8 @@
         return { success: false, message: 'Gagal mendaftar: ' + error.message };
       }
 
-      // Cek apakah akun pertama (otomatis Admin) atau user berikutnya (Pending)
-      let assignedRole = 'Pending';
+      // Cek role yang diberikan trigger DB (akun pertama = Admin, akun lainnya = User)
+      let assignedRole = 'User';
       if (data && data.session && data.user) {
         const { data: prof } = await sb
           .from('profiles')
@@ -343,7 +343,7 @@
       return {
         success: true,
         pending: true,
-        message: 'Pendaftaran berhasil! Akun Anda menunggu persetujuan Administrator sebelum dapat masuk.'
+        message: 'Pendaftaran berhasil! Akun Anda aktif sebagai User. Silakan login sekarang.'
       };
     },
 

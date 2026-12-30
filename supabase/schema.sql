@@ -125,7 +125,7 @@ begin
   if not exists (select 1 from public.profiles) then
     v_role := 'Admin';
   else
-    v_role := 'Pending';
+    v_role := 'User';
   end if;
 
   insert into public.profiles (id, username, email, role, request_role)
@@ -134,7 +134,7 @@ begin
     v_username,
     coalesce(new.email, ''),
     v_role,
-    case when v_role = 'Pending' then 'User' else '' end
+    ''
   )
   on conflict (id) do nothing;
 

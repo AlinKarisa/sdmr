@@ -59,7 +59,8 @@ SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6...'
 1. Buka URL website yang sudah live → klik **Daftar Akun Baru**.
 2. **Akun pertama** yang terdaftar otomatis menjadi **Admin** (dijaga *advisory lock* di PostgreSQL).
 3. Login sebagai Admin → buka menu **Master Data** → klik **Generate Data Dummy** (opsional untuk demo lomba).
-4. Akun ke-2 dst yang mendaftar otomatis berstatus **Pending** dan harus disetujui Admin di menu **Manajemen User** (pilih role: `Admin`, `PMNP`, `User`, `HoR`, `MGR`, `RC`, atau `VPA`).
+4. Akun ke-2 dst yang mendaftar otomatis aktif sebagai **`User` (Asisten Replanting)** tanpa menunggu status `Pending`.
+   - Untuk pindah role (`Admin`, `PMNP`, `HoR`, `MGR`, `RC`, atau `VPA`), pengguna mengajukan lewat menu **Ganti Role Jabatan**, dan **hanya `Admin` (atau `PMNP`)** yang bisa menyetujui di menu **Approval Role User**.
    - **Role `PMNP`:** hak akses setara **Admin**, form input otomatis mode **Bulanan (Monthly)** (`YYYY-MM`), dan setiap progres yang disimpan **otomatis berstatus Approved** tanpa memerlukan persetujuan HoR, RC, maupun VPA.
 5. Beberapa akun berbeda bisa login **bersamaan** di banyak perangkat/browser dan perubahan data langsung tersinkron **realtime** lewat Supabase Realtime!
 
