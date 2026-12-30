@@ -403,9 +403,9 @@
           <span class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold" title="Multi-user Realtime Sync">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Live
           </span>
-          <button type="button" onclick="fetchInitialData()" class="px-3 sm:px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-2 border border-slate-200 shadow-xs cursor-pointer">
+          <button type="button" onclick="manualRefreshData()" title="Refresh manual — perubahan dari user lain sudah otomatis sinkron Live" class="px-3 sm:px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-2 border border-slate-200 shadow-xs cursor-pointer">
             <i class="fa-solid fa-rotate text-[12px] text-royal-blue"></i>
-            <span class="hidden sm:inline">Sinkronisasi Data</span>
+            <span class="hidden sm:inline">Refresh</span>
           </button>
         </div>
       </header>
@@ -1901,9 +1901,9 @@
           navigate('dashboard', true); // Segarkan tampilan ke dashboard sesuai role baru
           showToast('Selamat Datang, ' + res.user.username + ' (' + getRoleBadgeInfo(res.user.role).title + ')');
           await fetchInitialData();
-          window.SDMR_API.subscribeRealtime(() => {
+          window.SDMR_API.subscribeRealtime((changedTables) => {
             if (AppState.currentUser && !isSyncInProgress && !isUserActivelyEditing()) {
-              fetchInitialData(true);
+              syncTables(changedTables, true);
             }
           });
         } else {
@@ -2048,7 +2048,7 @@
     async function fetchInitialData(isBackground = false) {
       if (isSyncInProgress) return;
       isSyncInProgress = true;
-      if (!isBackground) showLoader('Sinkronisasi Data Sheet...');
+      if (!isBackground) showLoader('Memuat Data...');
       try {
         const rawResponse = await API.call('getAppInitialData');
         if (!rawResponse) {
@@ -2115,16 +2115,58 @@
       }
     }
 
-    // Auto-sync berkala setiap 60 detik (mencegah kelebihan beban & penumpukan antrean request)
-    setInterval(() => {
-      if (AppState.currentUser && !isSyncInProgress) {
-        // PERLINDUNGAN INPUT: Tunda auto-sync jika user sedang aktif mengetik/mengisi data
-        if (isUserActivelyEditing()) {
-          return;
-        }
-        fetchInitialData(true);
+    // Sinkronisasi ringan & selektif (tanpa polling 60 detik semua tabel!)
+    let lastManualRefreshAt = 0;
+    async function manualRefreshData() {
+      const now = Date.now();
+      if (now - lastManualRefreshAt < 2000) return;
+      lastManualRefreshAt = now;
+      await fetchInitialData(false);
+    }
+
+    async function syncTables(tables, fromRealtime = false) {
+      if (!window.SDMR_API || !window.SDMR_API.fetchTables) {
+        return fetchInitialData(true);
       }
-    }, 60000);
+      if (isSyncInProgress && fromRealtime) return;
+      const list = [...new Set((tables || []).filter(Boolean))];
+      if (list.length === 0) return;
+      try {
+        isSyncInProgress = true;
+        const data = await window.SDMR_API.fetchTables(list);
+        if (data.master_psm) AppState.master.psm = data.master_psm;
+        if (data.master_region) AppState.master.region = data.master_region;
+        if (data.master_pt) AppState.master.pt = data.master_pt;
+        if (data.master_estate) AppState.master.estate = data.master_estate;
+        if (data.master_divisi) AppState.master.divisi = data.master_divisi;
+        if (data.master_job) AppState.master.job = data.master_job;
+        if (data.logs) AppState.logs = data.logs;
+        if (data.comments) AppState.comments = data.comments;
+        if (data.targets_spk) AppState.spkTargets = data.targets_spk;
+        if (data.documents_spk) AppState.documentsSpk = data.documents_spk;
+        if (data.field_photos) AppState.fieldPhotos = data.field_photos;
+        if (data.profiles) {
+          AppState.usersMap = data.profiles;
+          AppState.allUsers = data.profiles;
+        }
+        // Re-render hanya view aktif yang terdampak oleh perubahan Realtime
+        if (fromRealtime && !isUserActivelyEditing()) {
+          const detailModal = document.getElementById('job-table-modal');
+          const isDetailOpen = detailModal && !detailModal.classList.contains('hidden');
+          if (AppState.currentView === 'dashboard' && !isDetailOpen) {
+            renderDashboardCards(false);
+          } else if (AppState.currentView === 'documents' && data.documents_spk) {
+            renderDocumentsView();
+          } else if (AppState.currentView === 'photos' && data.field_photos) {
+            renderPhotosView();
+          }
+        }
+      } catch (err) {
+        console.warn('Targeted sync gagal:', err);
+      } finally {
+        isSyncInProgress = false;
+      }
+    }
 
     // --- SUSUNAN SIDEBAR BERDASARKAN 6 ROLE ---
     function buildSidebarMenus() {
@@ -2653,7 +2695,7 @@
           text: text,
           parent_id: parentId
         });
-        await fetchInitialData(true);
+        await syncTables(['comments']);
         hideLoader();
         showToast('Balasan berhasil dikirim!');
         renderDashboardCards(false);
@@ -2823,7 +2865,7 @@
           text: text,
           parent_id: ''
         });
-        await fetchInitialData(true);
+        await syncTables(['comments']);
         hideLoader();
         showToast('Komentar/review pimpinan berhasil dikirim!');
         renderDashboardCards(false);
@@ -2845,7 +2887,7 @@
       showLoader('Menyetujui Divisi...');
       try {
         const res = await API.call('approveDivisi', divId, AppState.currentUser.id, date);
-        await fetchInitialData(true);
+        await syncTables(['logs']);
         hideLoader();
         showToast(res.message);
         renderDashboardCards(false);
@@ -3232,7 +3274,7 @@
       showLoader('Menyetujui Divisi...');
       try {
         const res = await API.call('approveDivisi', divId, AppState.currentUser.id, targetDate);
-        await fetchInitialData(true);
+        await syncTables(['logs']);
         hideLoader();
         showToast(res.message);
         renderDashboardCards(false);
@@ -3644,7 +3686,7 @@
           text: text,
           parent_id: ''
         });
-        await fetchInitialData(true);
+        await syncTables(['comments']);
         hideLoader();
         showToast('Review pimpinan berhasil dikirim!');
         const divComments = (AppState.comments || []).filter(c => String(c.divisi_id) === String(divId));
@@ -3687,18 +3729,18 @@
       try {
         if (type === 'log') {
           const res = await API.call('deleteJobEntry', id, actorId);
-          await fetchInitialData(true);
+          await syncTables(['logs']);
           renderModalJobTable();
           renderDashboardCards(false);
           showToast(res.message || 'Data pekerjaan berhasil dihapus.');
         } else if (type === 'doc') {
           const res = await API.call('deleteDocumentSPK', id, actorId);
-          await fetchInitialData(true);
+          await syncTables(['documents_spk']);
           renderDocumentsView();
           showToast(res.message || 'Dokumen SPK berhasil dihapus.');
         } else if (type === 'photo') {
           const res = await API.call('deleteFieldPhoto', id, actorId);
-          await fetchInitialData(true);
+          await syncTables(['field_photos']);
           renderPhotosView();
           showToast(res.message || 'Foto dokumentasi berhasil dihapus.');
         }
@@ -3856,7 +3898,7 @@
       try {
         const res = await API.call('editJobProgress', payload);
         closeEditJobModal();
-        await fetchInitialData(true);
+        await syncTables(['logs', 'targets_spk']);
         hideLoader();
         showToast(res.message);
         renderModalJobTable();
@@ -4585,7 +4627,7 @@
         const previewCont = document.getElementById('input-photo-preview-container');
         if (previewCont) previewCont.classList.add('hidden');
 
-        await fetchInitialData(true);
+        await syncTables(photoFile ? ['logs', 'targets_spk', 'field_photos'] : ['logs', 'targets_spk']);
         hideLoader();
         showToast(res.message || 'Progres berhasil disimpan!');
         navigate('dashboard');
@@ -4689,7 +4731,7 @@
       showLoader('Menyimpan target SPK/LoA...');
       try {
         const res = await API.call('saveSpkTargets', payload);
-        await fetchInitialData(true);
+        await syncTables(['targets_spk', 'logs']);
         hideLoader();
         showToast(res.message);
         renderSpkJobsTable();
@@ -4810,7 +4852,7 @@
           return;
         }
         document.getElementById('form-upload-spk').reset();
-        await fetchInitialData(true);
+        await syncTables(['documents_spk']);
         hideLoader();
         showToast(res.message);
         renderDocumentsView();
@@ -4958,7 +5000,7 @@
         }
         document.getElementById('form-upload-photo').reset();
         document.getElementById('gallery-photo-preview-container').classList.add('hidden');
-        await fetchInitialData(true);
+        await syncTables(['field_photos']);
         hideLoader();
         showToast(res.message);
         renderPhotosView();
@@ -5082,7 +5124,7 @@
       try {
         const res = await API.call('saveMasterData', type, newObj);
         closeMasterModal();
-        await fetchInitialData(true);
+        await syncTables(['master_' + type]);
         hideLoader();
         showToast(res.message);
         renderMasterData();
@@ -5100,7 +5142,7 @@
           showToast((res && res.message) ? res.message : 'Gagal menghapus master data.', false);
           return;
         }
-        await fetchInitialData(true);
+        await syncTables(['master_' + type]);
         hideLoader();
         showToast(res.message || 'Data master berhasil dihapus.');
         renderMasterData();
@@ -5277,9 +5319,9 @@
           buildSidebarMenus();
           navigate('dashboard', true);
           await fetchInitialData();
-          window.SDMR_API.subscribeRealtime(() => {
+          window.SDMR_API.subscribeRealtime((changedTables) => {
             if (AppState.currentUser && !isSyncInProgress && !isUserActivelyEditing()) {
-              fetchInitialData(true);
+              syncTables(changedTables, true);
             }
           });
         }

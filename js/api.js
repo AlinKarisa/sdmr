@@ -909,26 +909,76 @@
       }
       return { token: data.session.access_token, user: profile };
     },
-    subscribeRealtime(onChange) {
+    async fetchTables(tableNames) {
+      const sb = getClient();
+      const allowed = [
+        'master_psm', 'master_region', 'master_pt', 'master_estate', 'master_divisi', 'master_job',
+        'logs', 'comments', 'targets_spk', 'documents_spk', 'field_photos', 'profiles'
+      ];
+      const unique = [...new Set((tableNames || []).filter((t) => allowed.includes(t)))];
+      if (unique.length === 0) return {};
+
+      const queryFor = (tbl) => {
+        if (tbl === 'logs') return sb.from('logs').select('*').order('date', { ascending: false });
+        if (tbl === 'comments') return sb.from('comments').select('*').order('timestamp', { ascending: true });
+        if (tbl === 'documents_spk') return sb.from('documents_spk').select('*').order('uploaded_at', { ascending: false });
+        if (tbl === 'field_photos') return sb.from('field_photos').select('*').order('uploaded_at', { ascending: false });
+        if (tbl === 'profiles') return sb.from('profiles').select('id, username, email, role, request_role').order('created_at', { ascending: true });
+        return sb.from(tbl).select('*').order('id');
+      };
+
+      const responses = await Promise.all(unique.map((t) => queryFor(t)));
+      const out = {};
+      unique.forEach((tbl, idx) => {
+        const res = responses[idx];
+        if (res.error) throw new Error(res.error.message);
+        if (tbl === 'comments') {
+          out[tbl] = (res.data || []).map((c) => ({
+            id: String(c.id),
+            card_key: String(c.card_key || ''),
+            divisi_id: String(c.divisi_id || ''),
+            job_name: String(c.job_name || 'Semua Pekerjaan'),
+            user_id: String(c.user_id || ''),
+            text: String(c.text || ''),
+            parent_id: String(c.parent_id || ''),
+            likes: Number(c.likes) || 0,
+            timestamp: c.timestamp ? new Date(c.timestamp).toISOString() : new Date().toISOString()
+          }));
+        } else if (tbl === 'profiles') {
+          out[tbl] = (res.data || []).map(mapProfileRow);
+        } else {
+          out[tbl] = normalizeRows(res.data);
+        }
+      });
+      return out;
+    },
+
+    subscribeRealtime(onTablesChanged) {
       if (!getConfig().ENABLE_REALTIME || !isConfigured()) return;
       const sb = getClient();
       if (_realtimeChannel) {
         try { sb.removeChannel(_realtimeChannel); } catch (e) {}
       }
       let timer = null;
-      const notify = () => {
+      const pendingTables = new Set();
+      const notifyFor = (tableName) => {
+        pendingTables.add(tableName);
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => {
-          if (typeof onChange === 'function') onChange();
-        }, 500);
+          const changed = Array.from(pendingTables);
+          pendingTables.clear();
+          if (typeof onTablesChanged === 'function' && changed.length > 0) {
+            onTablesChanged(changed);
+          }
+        }, 800);
       };
       _realtimeChannel = sb
         .channel('sdmr-live-updates')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'logs' }, notify)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, notify)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'targets_spk' }, notify)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'field_photos' }, notify)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'documents_spk' }, notify)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'logs' }, () => notifyFor('logs'))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, () => notifyFor('comments'))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'targets_spk' }, () => notifyFor('targets_spk'))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'field_photos' }, () => notifyFor('field_photos'))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'documents_spk' }, () => notifyFor('documents_spk'))
         .subscribe();
     }
   };
