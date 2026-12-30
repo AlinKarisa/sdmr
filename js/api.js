@@ -297,7 +297,7 @@
       const sb = getClient();
       const rawInput = String(usernameOrEmail || '').trim();
       const cleanPass = String(password || '');
-      if (rawInput.length < 2) {
+      if (rawInput.length < 1) {
         return { success: false, message: 'Username minimal 2 karakter.' };
       }
       if (cleanPass.length < 6) {
@@ -585,8 +585,8 @@
       const capai = finalTarget > 0 ? Number(((sdhi / finalTarget) * 100).toFixed(2)) : 0;
       const status = payload.status || (capai >= 100 ? 'SELESAI' : 'BERJALAN');
       const noteText = payload.note && String(payload.note).trim() !== '' ? String(payload.note).trim() : '-';
-      // PMNP otomatis approved tanpa perlu persetujuan HoR, RC, maupun VPA
-      const autoApprovedBy = isPmnp ? profile.id : '';
+      // Auto-publish: setiap progres yang diinput langsung publish tanpa perlu approval HoR
+      const autoApprovedBy = profile.id;
 
       const { data: existingLogs } = await sb
         .from('logs')
@@ -597,9 +597,6 @@
       const existing = (existingLogs || []).find(isNotDeleted);
 
       if (existing) {
-        if (existing.approved_by_uid && actorRole === 'User') {
-          return { success: false, message: 'Data tanggal ini sudah disetujui (Approved) dan hanya dapat diubah oleh Admin, PMNP, atau HoR.' };
-        }
         const { error } = await sb
           .from('logs')
           .update({
@@ -630,8 +627,8 @@
       return {
         success: true,
         message: isPmnp
-          ? 'Progres bulanan PMNP berhasil disimpan & otomatis Approved!'
-          : 'Progres harian divisi berhasil disimpan!'
+          ? 'Progres bulanan PMNP berhasil disimpan & langsung publish!'
+          : 'Progres berhasil disimpan & langsung publish!'
       };
     },
 
@@ -649,12 +646,6 @@
       if (fetchErr || !row) return { success: false, message: 'Data pekerjaan tidak ditemukan.' };
 
       const actorRole = canonicalRole(profile.role);
-      const isPmnp = actorRole === 'PMNP';
-      const isApproved = Boolean(row.approved_by_uid);
-      if (isApproved && !isHoRRole(actorRole)) {
-        return { success: false, message: 'Akses Ditolak: Data sudah disetujui dan hanya dapat diubah oleh Admin, PMNP, atau HoR.' };
-      }
-
       const now = nowTimestamp();
       let target = parseFloat(row.target) || 0;
       if (isHoRRole(actorRole)) {
@@ -676,13 +667,13 @@
         .update({
           target, h1, hi, sdhi, varian, capai, status,
           note: payload.note || '-',
-          approved_by_uid: (isPmnp || (isApproved && isHoRRole(actorRole))) ? profile.id : '',
+          approved_by_uid: profile.id,
           modify_by: profile.id,
           date_modify: now
         })
         .eq('id', row.id);
       if (error) return { success: false, message: error.message };
-      return { success: true, message: 'Data progres pekerjaan berhasil diperbarui!' };
+      return { success: true, message: 'Data progres pekerjaan berhasil diperbarui & langsung publish!' };
     },
 
     async deleteJobEntry(logId) {
@@ -699,28 +690,8 @@
       return { success: true, message: 'Pekerjaan berhasil dihapus oleh Admin.' };
     },
 
-    async approveDivisi(divisiId, _userId, targetDate) {
-      const sb = getClient();
-      const profile = await getCurrentProfile();
-      const check = assertRole(profile, isHoRRole, 'Akses Ditolak: Hanya HoR, PMNP, atau Admin yang berhak menyetujui divisi!');
-      if (!check.allowed) return { success: false, message: check.message };
-
-      let query = sb
-        .from('logs')
-        .update({ approved_by_uid: profile.id, modify_by: profile.id, date_modify: nowTimestamp() })
-        .eq('divisi_id', String(divisiId))
-        .or('deleted_by.is.null,deleted_by.eq.');
-
-      const cleanTarget = targetDate ? cleanDate(targetDate) : '';
-      if (cleanTarget) {
-        query = query.eq('date', cleanTarget);
-      }
-
-      const { data, error } = await query.select('id');
-      if (error) return { success: false, message: error.message };
-      const count = data ? data.length : 0;
-      const msgDate = cleanTarget ? ` untuk tanggal ${cleanTarget}` : '';
-      return { success: true, message: `${count} pekerjaan pada Divisi${msgDate} telah disetujui (Approved).` };
+    async approveDivisi() {
+      return { success: true, message: 'Semua progres sudah otomatis publish tanpa perlu approval.' };
     },
 
     async uploadDocumentSPK(payload) {

@@ -636,7 +636,7 @@
               <i class="fa-solid fa-bolt text-cyan-600 mt-0.5"></i>
               <div>
                 <p class="font-bold">Mode PMNP (Input Bulanan • Setara Admin)</p>
-                <p class="text-[11px] text-cyan-800 mt-0.5">Progres disimpan per periode <b>Bulan</b> dan <b>otomatis berstatus Approved</b> tanpa memerlukan persetujuan HoR, RC, maupun VPA.</p>
+                <p class="text-[11px] text-cyan-800 mt-0.5">Progres disimpan per periode <b>Bulan</b> dan langsung terpublikasi otomatis.</p>
               </div>
             </div>
             <form id="form-input-progress" class="p-6 md:p-8" onsubmit="event.preventDefault(); handleSaveProgress(event); return false;">
@@ -1201,7 +1201,7 @@
                 <th class="px-3 py-3 font-bold text-right">Varian</th>
                 <th class="px-3 py-3 font-bold w-28">Pencapaian</th>
                 <th class="px-3 py-3 font-bold text-center">Status</th>
-                <th class="px-3 py-3 font-bold text-center min-w-[100px]">Approval</th>
+                <th class="px-3 py-3 font-bold text-center min-w-[100px]">Publikasi</th>
                 <th class="px-3 py-3 font-bold min-w-[140px]">Catatan</th>
                 <th class="px-3 py-3 font-bold text-center min-w-[160px]">Aksi</th>
               </tr>
@@ -1317,7 +1317,7 @@
                 <th class="px-3 py-3 font-bold text-right">Varian</th>
                 <th class="px-3 py-3 font-bold w-24">Capai (%)</th>
                 <th class="px-3 py-3 font-bold text-center">Status</th>
-                <th class="px-3 py-3 font-bold text-center min-w-[110px]">Approval</th>
+                <th class="px-3 py-3 font-bold text-center min-w-[110px]">Publikasi</th>
                 <th class="px-3 py-3 font-bold min-w-[140px]">Catatan</th>
                 <th class="px-3 py-3 font-bold text-center min-w-[80px]">Aksi</th>
               </tr>
@@ -2774,23 +2774,12 @@
         });
 
         const avgCapai = displayJobs.length > 0 ? (totalPct / displayJobs.length) : 0;
-        // Status Approval per-hari: hanya periksa pekerjaan pada tanggal aktif tersebut
-        const isAllApproved = displayJobs.length > 0 && displayJobs.every(j => j.approved_by_uid && j.approved_by_uid !== '');
-        const hasPending = displayJobs.some(j => !j.approved_by_uid || j.approved_by_uid === '');
-
-        const allByPmnp = isAllApproved && displayJobs.every(isPmnpLogEntry);
-        let approvalBadge = isAllApproved
-          ? (allByPmnp
-              ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-cyan-100 text-cyan-800 border border-cyan-300"><i class="fa-solid fa-bolt text-cyan-600"></i> APPROVED (PMNP)</span>`
-              : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300"><i class="fa-solid fa-circle-check text-emerald-600"></i> APPROVED HoR</span>`)
-          : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300 animate-pulse"><i class="fa-solid fa-clock text-amber-600"></i> PENDING APPROVAL</span>`;
-
-        const canApprove = isHoR(AppState.currentUser);
-        let headActionBtn = (canApprove && hasPending) ? `
-          <button type="button" onclick="quickApproveDivisi('${divId}', '${rawDate}')" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-xs">
-            <i class="fa-solid fa-check"></i> Setujui (${formatDateDMY(rawDate)})
-          </button>
-        ` : '';
+        // Auto-publish: setiap progres yang diinput langsung live tanpa perlu approval HoR
+        const allByPmnp = displayJobs.length > 0 && displayJobs.every(isPmnpLogEntry);
+        let approvalBadge = allByPmnp
+          ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-cyan-100 text-cyan-800 border border-cyan-300"><i class="fa-solid fa-bolt text-cyan-600"></i> PUBLISHED (PMNP)</span>`
+          : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300"><i class="fa-solid fa-circle-check text-emerald-600"></i> PUBLISHED</span>`;
+        let headActionBtn = '';
 
         // Hitung SPK & Foto untuk divisi ini
         const divDocs = (AppState.documentsSpk || []).filter(d => String(d.divisi_id) === String(divId));
@@ -3676,23 +3665,13 @@
         relevantJobs = allDivJobs.filter(l => cleanDateStr(l.date) === selectedDate);
       }
 
-      const isAllApproved = relevantJobs.length > 0 && relevantJobs.every(j => j.approved_by_uid && j.approved_by_uid !== '');
       const pill = document.getElementById('modal-approval-pill');
       if (pill) {
-        if (isAllApproved) {
-          pill.className = "text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400";
-          pill.innerHTML = '<i class="fa-solid fa-circle-check"></i> APPROVED HoR';
-        } else {
-          pill.className = "text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400";
-          pill.innerHTML = '<i class="fa-solid fa-clock"></i> PENDING APPROVAL';
-        }
+        pill.className = "text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400";
+        pill.innerHTML = '<i class="fa-solid fa-circle-check"></i> PUBLISHED';
       }
-
-      const canApprove = isHoR(AppState.currentUser);
       const approvalActions = document.getElementById('modal-head-approval-actions');
-      if (approvalActions) {
-        approvalActions.style.display = (canApprove && !isAllApproved) ? 'flex' : 'none';
-      }
+      if (approvalActions) approvalActions.style.display = 'none';
     }
 
     async function handleApproveDivisiFromModal() {
@@ -3800,11 +3779,9 @@
           }
 
           const rowIsPmnp = isPmnpLogEntry(j);
-          const apprBadge = isApproved
-            ? (rowIsPmnp
-                ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-cyan-100 text-cyan-800 border border-cyan-300 whitespace-nowrap"><i class="fa-solid fa-bolt"></i> Auto (PMNP)</span>`
-                : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap"><i class="fa-solid fa-check"></i> Approved</span>`)
-            : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap"><i class="fa-solid fa-clock"></i> Pending</span>`;
+          const apprBadge = rowIsPmnp
+            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-cyan-100 text-cyan-800 border border-cyan-300 whitespace-nowrap"><i class="fa-solid fa-bolt"></i> Monthly (PMNP)</span>`
+            : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap"><i class="fa-solid fa-check"></i> Published</span>`;
           const jIcon = getJobIconInfo(jobDef);
 
           // Tombol Aksi:
@@ -3818,15 +3795,11 @@
               </button>
           `;
 
-          if (!isApproved || canEditApproved) {
+          if (isUser(AppState.currentUser) || canEditApproved) {
             actionBtns += `
-              <button type="button" onclick="openEditJobModal('${j.id}')" title="${isApproved ? 'Edit Data (Hak Akses Admin/HoR)' : 'Edit Data Pekerjaan'}" class="px-2 py-1 ${isApproved ? 'bg-amber-600 hover:bg-amber-700' : 'bg-royal-blue hover:bg-blue-700'} text-white rounded-lg text-[11px] font-bold transition flex items-center gap-1 shadow-xs">
+              <button type="button" onclick="openEditJobModal('${j.id}')" title="Edit Data Pekerjaan" class="px-2 py-1 bg-royal-blue hover:bg-blue-700 text-white rounded-lg text-[11px] font-bold transition flex items-center gap-1 shadow-xs">
                 <i class="fa-solid fa-pen-to-square"></i> Edit
               </button>
-            `;
-          } else {
-            actionBtns += `
-              <span class="inline-flex items-center gap-1 text-slate-400 text-[10px] italic font-semibold px-1"><i class="fa-solid fa-lock text-[9px]"></i> Terkunci</span>
             `;
           }
 
@@ -3941,19 +3914,18 @@
             }
           }
 
-          const apprBadge = isApproved ? 
-            `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap"><i class="fa-solid fa-check"></i> Approved</span>` :
-            `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap"><i class="fa-solid fa-clock"></i> Pending</span>`;
+          const rowIsPmnp = isPmnpLogEntry(log);
+          const apprBadge = rowIsPmnp
+            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-cyan-100 text-cyan-800 border border-cyan-300 whitespace-nowrap"><i class="fa-solid fa-bolt"></i> Monthly (PMNP)</span>`
+            : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap"><i class="fa-solid fa-check"></i> Published</span>`;
 
           let editBtn = '';
-          if (!isApproved || canEditApproved) {
+          if (isUser(AppState.currentUser) || canEditApproved) {
             editBtn = `
-              <button type="button" onclick="closeJobHistoryModal(); openEditJobModal('${log.id}')" title="${isApproved ? 'Edit Data (Hak Akses Admin/HoR)' : 'Edit Data'}" class="px-2.5 py-1 ${isApproved ? 'bg-amber-600 hover:bg-amber-700' : 'bg-royal-blue hover:bg-blue-700'} text-white rounded-lg text-[11px] font-bold transition flex items-center gap-1 shadow-xs">
+              <button type="button" onclick="closeJobHistoryModal(); openEditJobModal('${log.id}')" title="Edit Data" class="px-2.5 py-1 bg-royal-blue hover:bg-blue-700 text-white rounded-lg text-[11px] font-bold transition flex items-center gap-1 shadow-xs">
                 <i class="fa-solid fa-pen-to-square"></i> Edit
               </button>
             `;
-          } else {
-            editBtn = `<span class="inline-flex items-center gap-1 text-slate-400 text-[10px] italic font-semibold px-1"><i class="fa-solid fa-lock text-[9px]"></i> Terkunci</span>`;
           }
 
           const tr = document.createElement('tr');
@@ -4232,7 +4204,7 @@
           dateText = dObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
         }
       }
-      document.getElementById('edit-job-subtitle').innerHTML = `${h.pt} | ${h.estate} - ${h.divisi} • <strong>${dateText}</strong> ${isApproved ? '<span class="ml-1 text-[10px] font-black px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">APPROVED</span>' : ''}`;
+      document.getElementById('edit-job-subtitle').innerHTML = `${h.pt} | ${h.estate} - ${h.divisi} • <strong>${dateText}</strong> <span class="ml-1 text-[10px] font-black px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">PUBLISHED</span>`;
 
       const targetInput = document.getElementById('edit-job-target');
       const lockLabel = document.getElementById('edit-target-lock-label');
@@ -4387,11 +4359,10 @@
       const printTimeStr = todayNow.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
       const currentUserStr = AppState.currentUser ? `${AppState.currentUser.username} (${AppState.currentUser.role || 'User'})` : 'Admin SDMR';
 
-      // Status approval
-      const isAllApproved = printJobs.length > 0 && printJobs.every(j => j.approved_by_uid && j.approved_by_uid !== '');
-      const apprStatusText = isAllApproved ? 'APPROVED (Head of Replanting)' : 'PENDING / DALAM PROSES REVIEW';
-      const apprStatusColor = isAllApproved ? '#047857' : '#b45309';
-      const apprStatusBg = isAllApproved ? '#d1fae5' : '#fef3c7';
+      // Status publikasi (auto-publish tanpa approval)
+      const apprStatusText = 'PUBLISHED (AUTO-PUBLISH)';
+      const apprStatusColor = '#047857';
+      const apprStatusBg = '#d1fae5';
 
       // Ringkasan KPI
       const totalPekerjaan = printJobs.length;
